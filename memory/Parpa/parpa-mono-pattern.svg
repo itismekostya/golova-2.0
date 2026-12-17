@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="345" height="126" viewBox="0 0 345 126">
+  <defs>
+    <pattern id="linen" patternUnits="userSpaceOnUse" width="27.5" height="27.5" x="7.5" y="-3">
+      <g fill="none" stroke="#171717" stroke-width=".45">
+        <path d="M13.75 4.15 23.35 13.75 13.75 23.35 4.15 13.75Z"/>
+        <circle cx="13.75" cy="13.75" r="2.05"/>
+      </g>
+    </pattern>
+  </defs>
+  <g stroke="#171717" stroke-width=".7">
+    <rect x=".5" y=".5" width="124" height="124" fill="url(#linen)"/>
+    <path d="M142 62.5H204M198.5 58.5 204 62.5 198.5 66.5" fill="none"/>
+    <rect x="220.5" y=".5" width="124" height="124" fill="#e6e4e1"/>
+  </g>
+</svg>

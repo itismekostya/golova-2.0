@@ -1,10 +1,11 @@
-backups/
 node_modules/
-dist/
-.vite/
-
+backups/
+assets/previews/
+assets/thumbs/
+assets/mobile-media/
+assets/graph-detail-array/
+assets/graph-detail-array 2/
 .DS_Store
-**/.DS_Store
-
-memory/.obsidian/
-assets/placeholders/graph/
+*.log
+.vite/
+dist/

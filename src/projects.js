@@ -1,17 +1,20 @@
 import { projects as legacyProjects } from "./projects-legacy.js";
-import { projectsFromMemory } from "./projects-memory.js";
+import { projectsFromMemory } from "./projects-memory.js?v=20261217-case-zoom-2";
 
 const SOURCE_KEYS = [
   "slug",
   "title",
+  "about",
   "types",
   "client",
   "location",
   "year",
-  "madeWith",
   "focusZoom",
+  "deepEntryFocusSlug",
+  "deepOverviewTitles",
   "introText",
   "detailsText",
+  "hasCaseText",
   "moreLabel",
   "moreUrl",
   "contentItems",
@@ -26,7 +29,7 @@ function pickDefinedSourceFields(project) {
     if (hasOwn(project, key) && project[key] !== undefined) {
       if (key === "types" && Array.isArray(project[key])) {
         out[key] = [...project[key]];
-      } else if ((key === "media" || key === "contentItems") && Array.isArray(project[key])) {
+      } else if (["media", "contentItems"].includes(key) && Array.isArray(project[key])) {
         out[key] = project[key].map((item) => structuredClone(item));
       } else {
         out[key] = project[key];
@@ -40,7 +43,6 @@ function pickDefinedSourceFields(project) {
 }
 
 const legacyBySlug = new Map(legacyProjects.map((project) => [project.slug, project]));
-const usedSlugs = new Set();
 const mergedProjects = [];
 
 for (const sourceProject of projectsFromMemory) {
@@ -59,14 +61,6 @@ for (const sourceProject of projectsFromMemory) {
     merged.types = [];
   }
   mergedProjects.push(merged);
-  usedSlugs.add(merged.slug);
-}
-
-for (const legacyProject of legacyProjects) {
-  if (usedSlugs.has(legacyProject.slug)) {
-    continue;
-  }
-  mergedProjects.push(legacyProject);
 }
 
 export const projects = mergedProjects;

@@ -8,188 +8,225 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "naming"
     ],
-    "client": "101010",
+    "about": "Online bootcamp",
+    "hasCaseText": true,
+    "client": "[Yango](https://yango.com/)",
     "location": "WW",
     "year": 2023,
     "moreLabel": "link",
     "moreUrl": "https://tripleten.com/blog/posts/101010-welcome-to-tripleten",
-    "detailsText": "Online bootcamp that guarantees a switch to career in tech. FKA Practicum"
-  },
-  {
-    "slug": "adidas-future-shift",
-    "title": "Adidas Future Shift",
-    "types": [
-      "naming"
-    ],
-    "client": "adidas",
-    "location": "Moscow",
-    "year": 2020
-  },
-  {
-    "slug": "amediateka-home-of-hbo",
-    "title": "Amediateka, Home of HBO",
-    "types": [
-      "strategy"
-    ],
-    "client": "Amediateka",
-    "location": "Russia",
-    "year": 2019,
-    "moreLabel": "link",
-    "moreUrl": "https://www.amediateka.ru/",
-    "detailsText": "Films and series are helping us to understand ourselves better"
-  },
-  {
-    "slug": "amma",
-    "title": "amma",
-    "types": [
-      "strategy",
-      "naming",
-      "identity"
-    ],
-    "location": "WW",
-    "year": 2020,
-    "moreLabel": "amma.family",
-    "moreUrl": "https://amma.family/",
+    "detailsText": "FKA Practicum, an established edtech powerhouse, have approached us with a problem — they needed a new name to expand on WW market. One that would show their affiliation to the tech world in a warmer way. One that would imply a journey to a big career goal that’s actually fun and meaningful.",
     "contentItems": [
       {
-        "id": "amma-app-avif",
-        "label": "AMMA APP.AVIF",
-        "description": "",
+        "id": "9441643243459e7b9d6d0718070209f9-png",
+        "label": "42",
+        "description": "For this project we tapped into the magic of numbers. 101010 in binary is 42 in decimal. 42 is the meaning of life as per _The Hitchiker’s Guide to the Galaxy_, a science fiction classic by Douglas Adams, and a fixture in the tech culture.",
         "media": {
-          "src": "./memory/amma/amma_app.avif"
+          "src": "./memory/101010/9441643243459e7b9d6d0718070209f9.png"
         }
       },
       {
-        "id": "amma-ipad-avif",
-        "label": "AMMA IPAD.AVIF",
-        "description": "",
+        "id": "mainpage-1775582633-webp",
+        "label": "101010",
+        "description": "The name’s hidden lore only opens itself to curious minds, which is a must-have quality for someone who’s set to take on a career in tech. Meanwhile, at first glance the name projects a strong image of growth, creating associations with the improving quality of life, rising salaries, and overall excellence.",
         "media": {
-          "src": "./memory/amma/amma_ipad.avif"
+          "src": "./memory/101010/MainPage-1775582633.webp"
         }
       },
       {
-        "id": "amma-wall-1-avif",
-        "label": "AMMA WALL 1.AVIF",
-        "description": "",
+        "id": "download-svg",
+        "label": "TripleTen",
+        "description": "The _Hitchhiker_ series is centered around creating one’s own destiny. Helping people to change the trajectories of their lives, TripleTen is all about that.",
         "media": {
-          "src": "./memory/amma/amma_wall_1.avif"
+          "src": "./memory/101010/download.svg",
+          "role": "vector-logo",
+          "size": "0.55"
         }
       },
       {
-        "id": "amma-wall-3-avif",
-        "label": "AMMA WALL 3.AVIF",
+        "id": "tripleten-website-png",
+        "label": "tripleten.com",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/amma/amma_wall_3.avif"
+          "src": "./memory/101010/tripleten-website.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "tripleten.com",
+            "href": "https://tripleten.com/"
+          }
+        ]
+      },
+      {
+        "id": "tripleten-identity",
+        "label": "TripleTen",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/101010/tripleten-identity.webp"
         }
       },
       {
-        "id": "artboard-6-avif",
-        "label": "ARTBOARD 6.AVIF",
+        "id": "tripleten-101010-42",
+        "label": "TripleTen → 101010 → 42",
         "description": "",
+        "block": {
+          "kind": "diagram",
+          "width": 904,
+          "height": 1250,
+          "elements": [
+            {
+              "kind": "text",
+              "x": 452,
+              "y": 87,
+              "text": "TripleTen",
+              "fontSize": 82
+            },
+            {
+              "kind": "image",
+              "x": 418,
+              "y": 124,
+              "w": 72,
+              "h": 192,
+              "label": "→",
+              "src": "./memory/101010/arrow-to-binary.png"
+            },
+            {
+              "kind": "text",
+              "x": 452,
+              "y": 407,
+              "text": "101010",
+              "fontSize": 82
+            },
+            {
+              "kind": "image",
+              "x": 418,
+              "y": 451,
+              "w": 72,
+              "h": 182,
+              "label": "→",
+              "src": "./memory/101010/arrow-to-42.png"
+            },
+            {
+              "kind": "text",
+              "x": 452,
+              "y": 728,
+              "text": "42",
+              "fontSize": 82
+            },
+            {
+              "kind": "image",
+              "x": 418,
+              "y": 785,
+              "w": 72,
+              "h": 154,
+              "label": "→",
+              "src": "./memory/101010/arrow-to-answer.png"
+            },
+            {
+              "kind": "serif",
+              "x": 452,
+              "y": 1040,
+              "text": "THE ANSWER TO LIFE",
+              "fontSize": 82
+            },
+            {
+              "kind": "serif",
+              "x": 452,
+              "y": 1134,
+              "text": "THE UNIVERSE AND",
+              "fontSize": 82
+            },
+            {
+              "kind": "serif",
+              "x": 452,
+              "y": 1227,
+              "text": "EVERYTHING",
+              "fontSize": 82
+            }
+          ]
+        },
+        "hideCaption": true
+      },
+      {
+        "id": "binary-to-decimal",
+        "label": "101010₂ = 42₁₀",
+        "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/amma/Artboard%206.avif"
+          "src": "./memory/101010/binary-to-decimal.png",
+          "role": "diagram"
         }
       },
       {
-        "id": "artboard-17-avif",
-        "label": "ARTBOARD 17.AVIF",
+        "id": "tripleten-forbes-jpg",
+        "label": "TripleTen in Forbes",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/amma/Artboard%2017.avif"
-        }
+          "src": "./memory/101010/tripleten-forbes.jpg"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Forbes",
+            "href": "https://www.forbes.com/councils/forbestechcouncil/2026/03/30/how-education-is-changing-in-the-ai-era-and-why-you-should-be-excited/"
+          }
+        ]
       },
       {
-        "id": "artboard-avif",
-        "label": "ARTBOARD.AVIF",
+        "id": "tripleten-article-jpg",
+        "label": "Independent en Español",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/amma/Artboard.avif"
-        }
+          "src": "./memory/101010/tripleten-article.jpg"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Independent en Español",
+            "href": "https://www.independentespanol.com/estilo/encuesta-personas-inteligencia-artificial-companero-trabajo-b2977686.html"
+          }
+        ]
       },
       {
-        "id": "logo-2-avif",
-        "label": "LOGO 2.AVIF",
+        "id": "tripleten-inc-jpg",
+        "label": "Inc.",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/amma/logo_2.avif"
-        }
+          "src": "./memory/101010/tripleten-inc.jpg"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Inc.",
+            "href": "https://www.inc.com/tripleten/survey-results-reveal-that-most-companies-are-failing-to-provide-ai-training/91413566"
+          }
+        ]
       },
       {
-        "id": "logo-3-avif",
-        "label": "LOGO 3.AVIF",
+        "id": "tripleten-business-insider-jpg",
+        "label": "TripleTen in Business Insider",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/amma/logo_3.avif"
-        }
-      },
-      {
-        "id": "logo-4-avif",
-        "label": "LOGO 4.AVIF",
-        "description": "",
-        "media": {
-          "src": "./memory/amma/logo_4.avif"
-        }
-      },
-      {
-        "id": "logo-5-avif",
-        "label": "LOGO 5.AVIF",
-        "description": "",
-        "media": {
-          "src": "./memory/amma/logo_5.avif"
-        }
-      },
-      {
-        "id": "logo-svg",
-        "label": "logo",
-        "description": "",
-        "media": {
-          "src": "./memory/amma/logo.svg"
-        }
-      },
-      {
-        "id": "naming-avif",
-        "label": "NAMING.AVIF",
-        "description": "",
-        "media": {
-          "src": "./memory/amma/naming.avif"
-        }
+          "src": "./memory/101010/tripleten-business-insider.jpg"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Business Insider",
+            "href": "https://www.businessinsider.com/sc/tripleten-survey-seniors-lead-in-ai-skill-adoption"
+          }
+        ]
       }
     ],
-    "media": [
-      {
-        "src": "./memory/amma/logo.svg"
-      }
-    ]
-  },
-  {
-    "slug": "aq-lifecare",
-    "title": "AQ.Lifecare",
-    "types": [
-      "naming"
-    ],
-    "client": "AQ.Lifecare",
-    "location": "Moscow",
-    "year": 2023
-  },
-  {
-    "slug": "aqua",
-    "title": "AQUA",
-    "types": [
-      "strategy"
-    ],
-    "year": "2023-2024",
-    "detailsText": "Developing a strategy for a holding company producing Russia's legendary waters with over a century of history."
-  },
-  {
-    "slug": "arkon",
-    "title": "Arkon",
-    "types": [
-      "naming"
-    ],
-    "client": "Arkon",
-    "location": "New York",
-    "year": 2018
+    "media": [],
+    "deepOverviewTitles": true
   },
   {
     "slug": "asters",
@@ -197,316 +234,132 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "naming"
     ],
-    "location": "Poland, Germany, Netherlands",
+    "about": "HR agency",
+    "hasCaseText": true,
+    "location": "UK, Poland, Germany, Netherlands",
     "year": 2024,
-    "moreLabel": "asters.agency",
-    "moreUrl": "https://asters.agency/",
-    "detailsText": "An HR agency that helps you find masters with an A"
-  },
-  {
-    "slug": "aumi",
-    "title": "aumi",
-    "types": [
-      "strategy",
-      "naming",
-      "identity",
-      "physical"
-    ],
-    "client": "Aumi",
-    "location": "Russia",
-    "year": 2022,
-    "moreLabel": "aumi.jewelry",
-    "moreUrl": "https://aumi.jewelry/",
-    "introText": "Moonlight illuminates my path as I walk, opening new points on the map. Cold air, warm hands. When the Moon sets, the star that is always with me will help me find the way.\n\nAUMI is a jewelry brand creating timeless pieces made from precious metals and lab-grown diamonds.",
+    "moreLabel": "asters.world",
+    "moreUrl": "https://asters.world/",
+    "detailsText": "When naming a recruitment service, you need to try to sit on two chairs: be relatable to both the job seeker and the business looking for someone to fill a vacant role. Aspirational for one, reassuring for the other.",
     "contentItems": [
       {
-        "id": "aumi-cover-avif",
-        "label": "LOGO AUMI",
+        "id": "a",
+        "label": "Occam's razor",
+        "description": "Asters emerged as a balanced name, shaped by reducing the idea to what mattered most. For employers, Asters echoes “masters with an A” — people with skill, discipline, and a clear sense of their craft. For job seekers, it opens into the image of the star: a familiar symbol of ambition, recognition, and upward movement.",
+        "media": {
+          "src": "./memory/Asters/aster-greek.png"
+        }
+      },
+      {
+        "id": "logo",
+        "label": "Between mastery and aspiration",
+        "description": "That dual reading gave the name enough structure to function in a practical HR context while still carrying emotional charge. It speaks to competence without sounding dry, and to achievement without becoming grandiose. Asters sits exactly at that intersection: between mastery and aspiration, between hiring and becoming.",
+        "block": {
+          "kind": "diagram",
+          "width": 360,
+          "height": 168,
+          "elements": [
+            {
+              "kind": "muted",
+              "x": 58,
+              "y": 29.5,
+              "text": "EMPLOYERS",
+              "fontSize": 17,
+              "shade": 60
+            },
+            {
+              "kind": "muted",
+              "x": 280,
+              "y": 29.5,
+              "text": "JOB SEEKERS",
+              "fontSize": 17,
+              "shade": 60
+            },
+            {
+              "kind": "muted",
+              "x": 22.3,
+              "y": 68.5,
+              "text": "M",
+              "fontSize": 17,
+              "shade": 60
+            },
+            {
+              "kind": "text",
+              "x": 58,
+              "y": 68.5,
+              "text": "ASTERS",
+              "fontSize": 17
+            },
+            {
+              "kind": "fill",
+              "path": "M16.4 61.7 H28.2 V62.7 H16.4 Z",
+              "shade": 9
+            },
+            {
+              "kind": "text",
+              "x": 280,
+              "y": 68.5,
+              "text": "ἀστήρ",
+              "fontSize": 17
+            },
+            {
+              "kind": "muted",
+              "x": 280,
+              "y": 92.5,
+              "text": "STAR",
+              "fontSize": 17,
+              "shade": 60
+            },
+            {
+              "kind": "path",
+              "path": "M58 86 V116.5 H280 V103.5 M169 116.5 V128.3 M165.2 124.5 L169 128.3 L172.8 124.5"
+            },
+            {
+              "kind": "text",
+              "x": 169,
+              "y": 149,
+              "text": "ASTERS",
+              "fontSize": 17
+            }
+          ]
+        }
+      },
+      {
+        "id": "sitting-on-two-chairs-jpeg",
+        "label": "Sitting on two chairs",
+        "description": "When naming a recruitment service, you need to try to sit on two chairs: be relatable to both the job seeker and the business looking for someone to fill a vacant role. Aspirational for one, reassuring for the other.",
+        "media": {
+          "src": "./memory/Asters/sitting-on-two-chairs.jpeg"
+        }
+      },
+      {
+        "id": "asters-website-png",
+        "label": "asters.world",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/aumi/aumi-cover.avif",
-          "role": "logo"
-        }
-      },
-      {
-        "id": "aumi-logo-svg",
-        "label": "LOGO AUMI",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/aumi-logo.svg",
-          "role": "logo"
-        }
-      },
-      {
-        "id": "aumi-logo-concept-avif",
-        "label": "DRAWING",
-        "description": "As the foundation of the brand's form language, we chose a ring shape that became the letter A in \"AUMI\".",
-        "media": {
-          "src": "./memory/aumi/aumi-logo-concept.avif"
-        }
-      },
-      {
-        "id": "aumi-visualization-1-avif",
-        "label": "LOGO AUMI",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/aumi-visualization-1.avif"
-        }
-      },
-      {
-        "id": "aumi-visualization-2-avif",
-        "label": "LOGO AUMI",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/aumi-visualization-2.avif"
-        }
-      },
-      {
-        "id": "pablo-picasso-la-colombe-1949-avif",
-        "label": "PABLO PICASSO - LA COLOMBE - 1949",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/Pablo_Picasso-La_Colombe-1949.avif"
-        }
-      },
-      {
-        "id": "henri-matisse-la-gerbe-1953-avif",
-        "label": "HENRI MATISSE - NU BLEU II - 1952",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/Henri_Matisse-La_Gerbe-1953.avif"
-        }
-      },
-      {
-        "id": "henri-matisse-nu-bleu-ii-1952-avif",
-        "label": "HENRI MATISSE - LA GERBE - 1953",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/Henri_Matisse-Nu_bleu_II-1952.avif"
-        }
-      },
-      {
-        "id": "candor-illaesus-avif",
-        "label": "REFERENCE",
-        "description": "The name AUMI comes from the Pole Star: Alpha Ursae Minoris, or \"alpha UMi\".",
-        "media": {
-          "src": "./memory/aumi/Candor%20illaesus.avif"
-        }
-      },
-      {
-        "id": "pleiades-sidereus-nuncius-avif",
-        "label": "REFERENCE",
-        "description": "\"Lucy in the sky with diamonds\", \"We're like diamonds in the sky\" - we often describe diamonds as stars in the sky. But this is not the only connection between jewelry and astronomy. Many precious metals did not originate on Earth. The formation of most heavy metals is the result of collisions between two neutron stars, a process that produces uranium, iridium, gold, and platinum. Jewelry is a fragment of distant stars that remains with us.",
-        "media": {
-          "src": "./memory/aumi/Pleiades%20Sidereus%20Nuncius.avif"
-        }
-      },
-      {
-        "id": "aumi-illustrations-avif",
-        "label": "ILLUSTRATION",
-        "description": "The plastic language is inspired by Matisse's late works and the soft linework of Picasso. From this reference emerged a flat, silhouette-based illustration style upon which AUMI jewelry is carefully placed.",
-        "media": {
-          "src": "./memory/aumi/aumi-illustrations.avif"
-        }
-      },
-      {
-        "id": "aumi-jewelry-instagram-avif",
-        "label": "@AUMI.JEWELRY",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/aumi-jewelry-instagram.avif"
-        }
-      },
-      {
-        "id": "aumi-pack-1-avif",
-        "label": "PACK AUMI",
-        "description": "AUMI packaging is made from a single sheet of thick colored paper. The structure is unified and folds into a box without additional fasteners, glue, or locks.",
-        "media": {
-          "src": "./memory/aumi/aumi-pack-1.avif"
+          "src": "./memory/Asters/asters-website.png"
         },
-        "physical": true
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "asters.world",
+            "href": "https://asters.world/"
+          }
+        ]
       },
       {
-        "id": "aumi-pack-2-avif",
-        "label": "PACK AUMI",
+        "id": "asters-search-png",
+        "label": "Asters search result",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/aumi/aumi-pack-2.avif"
-        }
-      },
-      {
-        "id": "aumi-pack-3-avif",
-        "label": "PACK AUMI",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/aumi-pack-3.avif"
-        }
-      },
-      {
-        "id": "aumi-pack-4-avif",
-        "label": "PACK AUMI",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/aumi-pack-4.avif"
-        }
-      },
-      {
-        "id": "aumi-pack-5-avif",
-        "label": "PACK AUMI",
-        "description": "The packaging color is based on stellar thermal spectrometry. The hotter the star, the cooler the color used to visualize it.",
-        "media": {
-          "src": "./memory/aumi/aumi-pack-5.avif"
-        }
-      },
-      {
-        "id": "aumi-poster-1-avif",
-        "label": "POSTER",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/aumi-poster-1.avif"
-        }
-      },
-      {
-        "id": "aumi-poster-2-avif",
-        "label": "POSTER",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/aumi-poster-2.avif"
-        }
-      },
-      {
-        "id": "aumi-pack-5-svg",
-        "label": "Packaging layout",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/aumi-pack-5.svg"
-        }
-      },
-      {
-        "id": "aumi-poster-3-avif",
-        "label": "poster",
-        "description": "",
-        "media": {
-          "src": "./memory/aumi/aumi-poster-3.avif"
+          "src": "./memory/Asters/asters-search.png"
         }
       }
     ],
-    "media": [
-      {
-        "src": "./memory/aumi/aumi-logo.svg",
-        "role": "logo"
-      },
-      {
-        "src": "./memory/aumi/aumi-pack-1.avif"
-      },
-      {
-        "src": "./memory/aumi/aumi-poster-1.avif"
-      }
-    ],
-    "focusZoom": 1.85
-  },
-  {
-    "slug": "azimut",
-    "title": "Azimut",
-    "types": [
-      "naming"
-    ],
-    "year": 2022,
-    "detailsText": "Naming for the new hotel chain in the upscale segment under the Azimut umbrella"
-  },
-  {
-    "slug": "bemeta",
-    "title": "beMeta",
-    "types": [
-      "strategy",
-      "naming",
-      "identity"
-    ],
-    "location": "russia",
-    "year": 2021,
-    "moreLabel": "bemeta.co",
-    "moreUrl": "https://bemeta.co/",
-    "detailsText": "Narrative for bemeta - online platform helping you to find the right psychotherapist for your needs"
-  },
-  {
-    "slug": "better-store",
-    "title": "Better Store",
-    "types": [
-      "strategy"
-    ],
-    "location": "Russia",
-    "year": 2019,
-    "detailsText": "Technological solutions for retail"
-  },
-  {
-    "slug": "brixo",
-    "title": "Brixo",
-    "types": [
-      "naming"
-    ],
-    "client": "Brixo",
-    "location": "New York",
-    "year": 2018
-  },
-  {
-    "slug": "cloudr",
-    "title": "Cloudr",
-    "types": [
-      "naming"
-    ],
-    "client": "Cloudr",
-    "location": "New York",
-    "year": 2023
-  },
-  {
-    "slug": "delivery-club",
-    "title": "Delivery Club",
-    "types": [
-      "strategy"
-    ],
-    "location": "Russia",
-    "year": 2019,
-    "detailsText": "Communication campaigns in large food courts"
-  },
-  {
-    "slug": "fabble",
-    "title": "Fabble",
-    "types": [
-      "naming"
-    ],
-    "client": "Fabble",
-    "location": "London",
-    "year": 2020
-  },
-  {
-    "slug": "ficus",
-    "title": "Ficus",
-    "types": [
-      "strategy"
-    ],
-    "year": 2022,
-    "detailsText": "Brand narrative workshop for digital funding tool for small businesses"
-  },
-  {
-    "slug": "flip-talk",
-    "title": "Flip talk",
-    "types": [
-      "identity"
-    ],
-    "location": "Latam",
-    "year": 2022,
-    "moreLabel": "FlipTalk",
-    "moreUrl": "https://instagram.com/flip_talk"
-  },
-  {
-    "slug": "foxford-tov",
-    "title": "Foxford — ToV",
-    "types": [
-      "strategy"
-    ],
-    "location": "Russia",
-    "year": 2023,
-    "detailsText": "For Foxford, one of the leading EdTech companies in Russia, we were tasked with developing a comprehensive Tone of Voice guide for all their communication channels."
+    "media": [],
+    "deepOverviewTitles": true
   },
   {
     "slug": "freckles",
@@ -514,658 +367,184 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "naming"
     ],
+    "hasCaseText": true,
     "client": "Mute",
-    "location": "Moscow",
+    "location": "Russia",
     "year": 2022,
-    "detailsText": "Youth-oriented hair salon chain, celebrating beauty without standards"
-  },
-  {
-    "slug": "fungi",
-    "title": "fungi",
-    "types": [
-      "identity",
-      "physical"
-    ],
-    "client": "Fungi",
-    "location": "New York",
-    "madeWith": "[Facultative Works](https://www.instagram.com/facultative.works/)",
-    "year": 2022,
-    "introText": "Fungi Mission believes in the power of mycelium to save the day.\n\nMycelium is a hundred percent biodegradable, fire-resistant, soundproof, and beautiful material that grows by recycling waste. It sounds like something that needs a brand identity and industrial design.",
+    "moreLabel": "LINK",
+    "moreUrl": "https://www.instagram.com/freckles.moscow/",
+    "detailsText": "We named this progressive local project in 2019. Conceived to stand for the idea of beauty positivity, it was all about uniqueness, freedom, and abolishment of media standards — a concept that hit close to home for us.",
     "contentItems": [
       {
-        "id": "font-1-avif",
-        "label": "font",
-        "description": "Technological yet imperfect, ABC Dinamo Maxi has brought a great balance between cultural and natural elements and has become an excellent complement to the form of mycelium products produced by the brand.",
+        "id": "freckles-on-face-causes-treatment-and-prevention-webp",
+        "label": "Freckles",
+        "description": "Freckles are a bodily feature that polarizes the beauty industry into those praising it for “exotics”, and those seeing it as a shortcoming in appearances.",
         "media": {
-          "src": "./memory/fungi/font_1.avif"
+          "src": "./memory/Freckles/Freckles_on_Face__Causes_Treatment_and_Prevention.webp"
         }
       },
       {
-        "id": "fungi-case-3-avif",
-        "label": "identity",
+        "id": "group-3579",
+        "label": "Freckles as a movement",
+        "description": "In this case, freckles transcend the discourse, used as a symbol of people who oppose to this manner of thinking entirely. A fitting illustration of the movement to break boundaries in the cultural perception of beauty.",
+        "media": {
+          "src": "./memory/Freckles/freckles-movement.jpg"
+        }
+      },
+      {
+        "id": "helga-pataki-jpg",
+        "label": "Helga Pataki",
         "description": "",
         "media": {
-          "src": "./memory/fungi/Fungi_Case_3.avif"
+          "src": "./memory/Freckles/helga-pataki.jpg",
+          "size": "s"
         }
       },
       {
-        "id": "fungi-case-5-avif",
-        "label": "logo",
-        "description": "we like how the fungus could grow around texts and shapes",
-        "media": {
-          "src": "./memory/fungi/Fungi_Case_5.avif"
-        }
-      },
-      {
-        "id": "fungi-case-7-avif",
-        "label": "mycelium",
-        "description": "Products and packaging made from mycelium: — Transform waste during growth — Biodegradable — Fire-resistant — Sound-absorbing — Safe for both people and the planet",
-        "media": {
-          "src": "./memory/fungi/Fungi_Case_7.avif"
-        }
-      },
-      {
-        "id": "fungi-case-8-avif",
-        "label": "forms",
-        "description": "In total, we developed forms for more than 10 different products and packaging solutions based on mycelium, using various substrate compositions.",
-        "media": {
-          "src": "./memory/fungi/Fungi_Case_8.avif"
-        }
-      },
-      {
-        "id": "fungi-case-10-avif",
-        "label": "Outdoor advertising posters",
+        "id": "betty-suarez-jpeg",
+        "label": "Betty Suarez",
         "description": "",
         "media": {
-          "src": "./memory/fungi/Fungi_Case_10.avif"
+          "src": "./memory/Freckles/betty-suarez.jpeg",
+          "size": "s"
         }
       },
       {
-        "id": "fungi-case-11-1-avif",
-        "label": "poster",
+        "id": "eliza-thornberry-jpeg",
+        "label": "Eliza Thornberry",
         "description": "",
         "media": {
-          "src": "./memory/fungi/Fungi_Case_11%201.avif"
+          "src": "./memory/Freckles/eliza-thornberry.jpeg",
+          "size": "s"
         }
       },
       {
-        "id": "fungi-case-12-1-avif",
-        "label": "poster",
+        "id": "ginger-foutley-webp",
+        "label": "Ginger Foutley",
         "description": "",
         "media": {
-          "src": "./memory/fungi/Fungi_Case_12%201.avif"
+          "src": "./memory/Freckles/ginger-foutley.webp",
+          "size": "s"
         }
       },
       {
-        "id": "fungi-case-14-avif",
-        "label": "mycelium egg packaging",
+        "id": "dustin-henderson-jpeg",
+        "label": "Dustin Henderson",
         "description": "",
         "media": {
-          "src": "./memory/fungi/Fungi_Case_14.avif"
+          "src": "./memory/Freckles/dustin-henderson.jpeg",
+          "size": "s"
         }
       },
       {
-        "id": "fungi-case-16-avif",
-        "label": "mycelium candle",
-        "description": "Thanks to its fire-resistant properties, mycelium can be used to produce biodegradable containers for candles.",
-        "media": {
-          "src": "./memory/fungi/Fungi_Case_16.avif"
-        }
-      },
-      {
-        "id": "fungi-case-18-avif",
-        "label": "mycelium egg packaging",
+        "id": "pippi-longstocking-jpg",
+        "label": "Pippi Longstocking",
         "description": "",
         "media": {
-          "src": "./memory/fungi/Fungi_Case_18.avif"
+          "src": "./memory/Freckles/pippi-longstocking.jpg",
+          "size": "s"
         }
       },
       {
-        "id": "fungi-case-19-avif",
-        "label": "mycelium egg packaging",
+        "id": "edward-jpeg",
+        "label": "Edward",
         "description": "",
         "media": {
-          "src": "./memory/fungi/Fungi_Case_19.avif"
+          "src": "./memory/Freckles/edward.jpeg",
+          "size": "s"
         }
       },
       {
-        "id": "fungi-case-20-avif",
-        "label": "Mycelium building blocks",
+        "id": "napoleon-jpeg",
+        "label": "Napoleon",
         "description": "",
         "media": {
-          "src": "./memory/fungi/Fungi_Case_20.avif"
+          "src": "./memory/Freckles/napoleon.jpeg",
+          "size": "s"
         }
       },
       {
-        "id": "fungi-case-21-avif",
-        "label": "egg packaging",
-        "description": "The egg packaging shape allows safe storage and stacking without damage, thanks to interlocking grooves on both the inside and outside.",
-        "media": {
-          "src": "./memory/fungi/Fungi_Case_21.avif"
-        }
-      },
-      {
-        "id": "fungi-case-22-avif",
-        "label": "Mycelium building materials",
-        "description": "Mycelium is a strong base for building materials: lightweight, fire-resistant, and sound-absorbing.",
-        "media": {
-          "src": "./memory/fungi/Fungi_Case_22.avif"
-        }
-      },
-      {
-        "id": "fungi-case-29-avif",
-        "label": "Mycelium building blocks",
-        "description": "In addition to monofunctional products, we have developed multifunctional building blocks for indoor and outdoor use: racks, benches, bedside tables, even walls — build anything you find interesting.",
-        "media": {
-          "src": "./memory/fungi/Fungi_Case_29.avif"
-        }
-      },
-      {
-        "id": "fungi-logo-avif",
-        "label": "logo",
+        "id": "ron-weasley-jpeg",
+        "label": "Ron Weasley",
         "description": "",
         "media": {
-          "src": "./memory/fungi/Fungi_logo.avif"
+          "src": "./memory/Freckles/ron-weasley.jpeg",
+          "size": "s"
         }
       },
       {
-        "id": "graphic-design-avif",
-        "label": "combine it all and do a little stir",
+        "id": "chuckie-finster-jpeg",
+        "label": "Chuckie Finster",
         "description": "",
         "media": {
-          "src": "./memory/fungi/graphic%20design.avif"
+          "src": "./memory/Freckles/chuckie-finster.jpeg",
+          "size": "s"
         }
       },
       {
-        "id": "logo-animation-mp4",
-        "label": "logo",
+        "id": "ramona-flowers-jpg",
+        "label": "Ramona Flowers",
         "description": "",
         "media": {
-          "src": "./memory/fungi/logo_animation.mp4"
+          "src": "./memory/Freckles/ramona-flowers.jpg",
+          "size": "s"
         }
       },
       {
-        "id": "mycelium-candle-2-avif",
-        "label": "mycelium candle",
+        "id": "enid-coleslaw-jpeg",
+        "label": "Enid Coleslaw",
         "description": "",
         "media": {
-          "src": "./memory/fungi/mycelium%20candle_2.avif"
+          "src": "./memory/Freckles/enid-coleslaw.jpeg",
+          "size": "s"
+        }
+      },
+      {
+        "id": "olive-hoover-jpeg",
+        "label": "Olive Hoover",
+        "description": "",
+        "media": {
+          "src": "./memory/Freckles/olive-hoover.jpeg",
+          "size": "s"
+        }
+      },
+      {
+        "id": "auggie-pullman-jpeg",
+        "label": "Auggie Pullman",
+        "description": "",
+        "media": {
+          "src": "./memory/Freckles/auggie-pullman.jpeg",
+          "size": "s"
+        }
+      },
+      {
+        "id": "clementine-kruczynski-webp",
+        "label": "Clementine Kruczynski",
+        "description": "",
+        "media": {
+          "src": "./memory/Freckles/clementine-kruczynski.webp",
+          "size": "s"
+        }
+      },
+      {
+        "id": "freckles-instagram-png",
+        "label": "@freckles.moscow",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Freckles/freckles-instagram.png"
         },
-        "physical": true
-      },
-      {
-        "id": "mycelium-candle-avif",
-        "label": "mycelium candle",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/mycelium%20candle.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "mycelium-egg-packaging-2-avif",
-        "label": "mycelium egg packaging",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/mycelium%20egg%20packaging_2.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "mycelium-egg-packaging-avif",
-        "label": "mycelium egg packaging",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/mycelium%20egg%20packaging.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "mycelium-vase-avif",
-        "label": "mycelium vase",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/mycelium%20vase.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "panel-1-avif",
-        "label": "mycelium panels №1",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/panel_1.avif"
-        }
-      },
-      {
-        "id": "panel-2-avif",
-        "label": "mycelium panels №2",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/panel_2.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "panel-3-avif",
-        "label": "mycelium panels №3",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/panel_3.avif"
-        }
-      },
-      {
-        "id": "panel-4-2-avif",
-        "label": "mycelium panels №4",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/panel_4%202.avif"
-        }
-      },
-      {
-        "id": "panel-4-avif",
-        "label": "mycelium panels",
-        "description": "Depending on the substrate, mycelium products get unique properties: fire resistance, sound suppression, and water repellency. All this makes mycelium a perfect material for wall and floor panels.",
-        "media": {
-          "src": "./memory/fungi/panel_4.avif"
-        }
-      },
-      {
-        "id": "reference-2-avif",
-        "label": "Fungal growth",
-        "description": "The growth of a fungus in a petri dish, and the colors and shapes familiar to us from yesterday’s sandwich, have become the colour basis of the identity.",
-        "media": {
-          "src": "./memory/fungi/reference_2.avif"
-        }
-      },
-      {
-        "id": "reference-avif",
-        "label": "Mycelium (pl.: mycelia)",
-        "description": "A root-like network of fine, branching threads that grows through a substrate, absorbing nutrients and binding materials into a cohesive structure.",
-        "media": {
-          "src": "./memory/fungi/reference.avif"
-        }
-      },
-      {
-        "id": "render-1-mp4",
-        "label": "RENDER 1.MP4",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/render_1.mp4"
-        }
-      },
-      {
-        "id": "render-2-mp4",
-        "label": "RENDER 2.MP4",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/render_2.mp4"
-        }
-      },
-      {
-        "id": "untitled-11-avif",
-        "label": "industrial design",
-        "description": "With the industrial design part, we had two main streams: standard packaging solutions such as egg packs, jewelry boxes, and Fungi Mission products: candles, vases, sound-absorbing panels, building blocks, and so on.",
-        "media": {
-          "src": "./memory/fungi/Untitled%20(11).avif"
-        }
-      },
-      {
-        "id": "upload-bf638842-3578-41ee-9f4e-f67319c94397-avif",
-        "label": "mycelium panels",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/upload-bf638842-3578-41ee-9f4e-f67319c94397.avif"
-        }
-      },
-      {
-        "id": "video-2-mp4",
-        "label": "VIDEO 2.MP4",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/video_2.mp4"
-        }
-      },
-      {
-        "id": "wip-1-avif",
-        "label": "the process behind the curtains",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/WIP_1.avif"
-        }
-      },
-      {
-        "id": "wip-2-avif",
-        "label": "the process behind the curtains",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/WIP_2.avif"
-        }
-      },
-      {
-        "id": "wip-3-avif",
-        "label": "the process behind the curtains",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/WIP_3.avif"
-        }
-      },
-      {
-        "id": "wip-4-avif",
-        "label": "the process behind the curtains",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/WIP_4.avif"
-        }
-      },
-      {
-        "id": "wip-5-avif",
-        "label": "the process behind the curtains",
-        "description": "",
-        "media": {
-          "src": "./memory/fungi/WIP_5.avif"
-        }
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "@freckles.moscow",
+            "href": "https://www.instagram.com/freckles.moscow/"
+          }
+        ]
       }
     ],
-    "media": [
-      {
-        "src": "./memory/fungi/mycelium%20vase.avif"
-      },
-      {
-        "src": "./memory/fungi/Fungi_logo.avif"
-      },
-      {
-        "src": "./memory/fungi/Fungi_Case_11%201.avif"
-      }
-    ]
-  },
-  {
-    "slug": "gallery-iv",
-    "title": "Gallery IV",
-    "types": [
-      "naming"
-    ],
-    "client": "Gallery IV",
-    "location": "Moscow",
-    "year": 2020
-  },
-  {
-    "slug": "griswald",
-    "title": "Griswald",
-    "types": [
-      "physical"
-    ],
-    "client": "Griswald",
-    "location": "USA",
-    "year": 2025,
-    "introText": "A grabber, a walker, and a glider for Griswald — a mobility lifestyle brand. Each product in the family shares the same design language: soft retrofuturist forms, a warm material palette, and coordinated details across the lineup. Designed for people who deserve better than what the medical aisle usually offers.",
-    "contentItems": [
-      {
-        "id": "glider-process-1-avif",
-        "label": "Glider WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/glider_process_1.avif"
-        }
-      },
-      {
-        "id": "glider-render-1-avif",
-        "label": "Glider (side view)",
-        "description": "40 mm profile — solid, strong, almost monumental",
-        "media": {
-          "src": "./memory/Griswald/glider_render_1.avif"
-        }
-      },
-      {
-        "id": "glider-render-2-avif",
-        "label": "Glider",
-        "description": "Hidden brake cables",
-        "media": {
-          "src": "./memory/Griswald/glider_render_2.avif"
-        }
-      },
-      {
-        "id": "glider-render-4-avif",
-        "label": "Glider",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/glider_render_4.avif"
-        }
-      },
-      {
-        "id": "glider-render-5-avif",
-        "label": "Glider (front view)",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/glider_render_5.avif"
-        }
-      },
-      {
-        "id": "glider-render-6-avif",
-        "label": "Glider",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/glider_render_6.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "glider-render-10-avif",
-        "label": "Glider",
-        "description": "A simple folding mechanism with a custom lever",
-        "media": {
-          "src": "./memory/Griswald/glider_render_10.avif"
-        }
-      },
-      {
-        "id": "grabber-development-1-mp4",
-        "label": "grabber development",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/grabber_development_1.mp4"
-        }
-      },
-      {
-        "id": "grabber-development-2-mp4",
-        "label": "grabber development",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/grabber_development_2.mp4"
-        }
-      },
-      {
-        "id": "grabber-development-3-avif",
-        "label": "grabber development",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/grabber_development_3.avif"
-        }
-      },
-      {
-        "id": "grabber-process-1-avif",
-        "label": "grabber handle WiP",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/grabber_process_1.avif"
-        }
-      },
-      {
-        "id": "grabber-process-2-avif",
-        "label": "grabber WiP",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/grabber_process_2.avif"
-        }
-      },
-      {
-        "id": "grabber-process-3-avif",
-        "label": "grabber WiP",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/grabber_process_3.avif"
-        }
-      },
-      {
-        "id": "grabber-render-1-avif",
-        "label": "grabber",
-        "description": "Gripping fingers that know what they’re doing — gentle yet reliable\n\nA handle that feels like a handshake — sturdy, comfortable,  and a little playful\n\nThe design language is intentionally minimal yet distinctive, making it easy to implement across materials, formats, and use cases — without losing character.",
-        "media": {
-          "src": "./memory/Griswald/grabber_render_1.avif"
-        }
-      },
-      {
-        "id": "grabber-render-2-avif",
-        "label": "grabber",
-        "description": "Your back scratcher. Paper hander. Snack stealer. Sock remover. This-lid-that-fell-again picker. The beer-from-the-bottom-shelf liberator. Remote-from-under-the-couch rescuer. Cat-toy-from-behind-the-washer retriever. And yes, the “I’m-too-comfy-to-get-up” pose-saver.",
-        "media": {
-          "src": "./memory/Griswald/grabber_render_2.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "grabber-render-3-avif",
-        "label": "grabber (The claw)",
-        "description": "Built-in magnet, rubber pad, recessed around the gripping hand, rigid hook",
-        "media": {
-          "src": "./memory/Griswald/grabber_render_3.avif"
-        }
-      },
-      {
-        "id": "grabber-render-4-avif",
-        "label": "grabber",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/grabber_render_4.avif"
-        }
-      },
-      {
-        "id": "griswald-process-1-avif",
-        "label": "Griswald process",
-        "description": "From wheels and support points to metal frames, joints, height tweaks and bag hooks — every element is designed to fit together seamlessly, echoing the design story of the Grabber",
-        "media": {
-          "src": "./memory/Griswald/griswald_%20process_1.avif"
-        }
-      },
-      {
-        "id": "walker-process-1-avif",
-        "label": "Walker WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/walker_process_1.avif"
-        }
-      },
-      {
-        "id": "walker-process-2-avif",
-        "label": "Walker WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/walker_process_2.avif"
-        }
-      },
-      {
-        "id": "walker-process-3-avif",
-        "label": "Walker research",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/walker_process_3.avif"
-        }
-      },
-      {
-        "id": "walker-process-4-avif",
-        "label": "Walker",
-        "description": "Rich in customization opportunities — not only in color, but also in the small details: wheels, rear buffers, handles — everything can be swapped and made more your own. Just like you wanted",
-        "media": {
-          "src": "./memory/Griswald/walker_process_4.avif"
-        }
-      },
-      {
-        "id": "walker-render-1-avif",
-        "label": "Walker",
-        "description": "Thick profile — 40 mm strong. Solid, monumental",
-        "media": {
-          "src": "./memory/Griswald/walker_render_1.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "walker-render-2-avif",
-        "label": "Walker",
-        "description": "Front bag mounts. A simple, universal fix for carrying more of what matters",
-        "media": {
-          "src": "./memory/Griswald/walker_render_2.avif"
-        }
-      },
-      {
-        "id": "walker-render-3-avif",
-        "label": "Walker",
-        "description": "Press the handles — the legs fold inward thanks to the movable mechanism inside the front bar",
-        "media": {
-          "src": "./memory/Griswald/walker_render_3.avif"
-        }
-      },
-      {
-        "id": "walker-render-4-avif",
-        "label": "Walker",
-        "description": "Bigger wheels — with hubcaps, like the cars from the era when cars were really made",
-        "media": {
-          "src": "./memory/Griswald/walker_render_4.avif"
-        }
-      },
-      {
-        "id": "walker-render-7-avif",
-        "label": "Walker",
-        "description": "Bigger wheels, always rolling. Smoother rides, sturdier stance",
-        "media": {
-          "src": "./memory/Griswald/walker_render_7.avif"
-        }
-      },
-      {
-        "id": "walker-render-15-avif",
-        "label": "Walker",
-        "description": "Handle aligned with the frame. No sharp edges, just clean lines",
-        "media": {
-          "src": "./memory/Griswald/walker_render_15.avif"
-        }
-      },
-      {
-        "id": "grabber-process-4-avif",
-        "label": "GRABBER PROCESS 4.AVIF",
-        "description": "",
-        "media": {
-          "src": "./memory/Griswald/grabber_process_4.avif"
-        }
-      }
-    ],
-    "media": [
-      {
-        "src": "./memory/Griswald/glider_render_6.avif"
-      },
-      {
-        "src": "./memory/Griswald/walker_render_1.avif"
-      }
-    ]
-  },
-  {
-    "slug": "humanism",
-    "title": "Humanism",
-    "types": [
-      "strategy"
-    ],
-    "location": "USA",
-    "year": 2022,
-    "moreLabel": "humanism.is",
-    "moreUrl": "https://humanism.is/",
-    "detailsText": "Investments in the entire future of a person, not a company"
-  },
-  {
-    "slug": "humans",
-    "title": "Humans",
-    "types": [
-      "strategy"
-    ],
-    "location": "Uzbekistan",
-    "year": 2019,
-    "detailsText": "Packaging and card design for first Uzbekistan super-app"
+    "media": [],
+    "deepOverviewTitles": true
   },
   {
     "slug": "i-love-supersport",
@@ -1173,487 +552,624 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "naming"
     ],
-    "location": "Moscow",
-    "year": 2022
-  },
-  {
-    "slug": "inwizo",
-    "title": "Inwizo",
-    "types": [
-      "naming"
+    "hasCaseText": true,
+    "location": "WW",
+    "year": 2019,
+    "detailsText": "International sport school helping you to be Super and to be Sport.",
+    "contentItems": [
+      {
+        "id": "sports-clubs",
+        "label": "What is sport?",
+        "description": "We were approached by a company that brings together people, sharing a passion for sports, through clubs. Initially, they were categorized by specific themes: 'I love running’, 'I love swimming’, I love cycling’. The brand sough a name that would merge  these diverse communities into one club, reflecting the power of sports to bring people together.",
+        "media": {
+          "src": "./memory/I Love SuperSport/sport-clubs.jpg",
+          "role": "illustration"
+        },
+        "attachments": [
+          {
+            "kind": "diagram",
+            "width": 304,
+            "height": 142,
+            "elements": [
+              {
+                "kind": "start",
+                "x": 0,
+                "y": 13,
+                "text": "I Love Running"
+              },
+              {
+                "kind": "start",
+                "x": 0,
+                "y": 43,
+                "text": "I Love Swimming"
+              },
+              {
+                "kind": "start",
+                "x": 0,
+                "y": 73,
+                "text": "I Love Cycling"
+              },
+              {
+                "kind": "start",
+                "x": 0,
+                "y": 103,
+                "text": "I Love Skiing"
+              },
+              {
+                "kind": "start",
+                "x": 0,
+                "y": 133,
+                "text": "I Love Health"
+              },
+              {
+                "kind": "path",
+                "path": "M126 8 A16 16 0 0 1 142 24 V112 A16 16 0 0 1 126 128 M142 68 H160"
+              },
+              {
+                "kind": "start",
+                "x": 166,
+                "y": 73,
+                "text": "I Love SuperSport"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "supersport",
+        "label": "Supermarket of sports",
+        "description": "We we thrilled by the idea of supermarket of sports: SuperSport literally offers a varied selection of sports to go in for. Focusing on the genuine essence of sportsmanship, I Love Supersport inspires people to surpass their previous achievements—becoming a Superversion of themselves, rather than simply outperforming others. Be Super. Be Sport!",
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-logo.svg",
+          "role": "vector-logo"
+        }
+      },
+      {
+        "id": "worldwide",
+        "label": "Exploring different countries",
+        "description": "Today, the company offers trainings in 7 countries around the globe. I love Super Sport remains clear across countires and cultures, owing to its simplicity and evocative nature.",
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-locations.png"
+        }
+      },
+      {
+        "id": "superversion",
+        "label": "Be Super. Be Sport!",
+        "description": "",
+        "block": {
+          "kind": "diagram",
+          "width": 1370,
+          "height": 744,
+          "elements": [
+            {
+              "kind": "text",
+              "x": 1137,
+              "y": 84,
+              "text": "SUPERVERSION",
+              "fontSize": 55
+            },
+            {
+              "kind": "muted",
+              "x": 1137,
+              "y": 135,
+              "text": "of yourself",
+              "fontSize": 36
+            },
+            {
+              "kind": "image",
+              "x": 90,
+              "y": 174,
+              "w": 1200,
+              "h": 360,
+              "label": "Growth from you to the superversion of yourself",
+              "src": "./memory/I Love SuperSport/superversion-curve.png"
+            },
+            {
+              "kind": "text",
+              "x": 113,
+              "y": 585,
+              "text": "YOU",
+              "fontSize": 55
+            },
+            {
+              "kind": "text",
+              "x": 668,
+              "y": 714,
+              "text": "Be Super. Be Sport!",
+              "fontSize": 36
+            }
+          ]
+        },
+        "hideCaption": true
+      },
+      {
+        "id": "supersport-website-png",
+        "label": "Endurance sports school",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-website.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "ilovesupersport.club",
+            "href": "https://ilovesupersport.club/"
+          }
+        ]
+      },
+      {
+        "id": "supersport-rbk-png",
+        "label": "Инк.",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-rbk.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Инк.",
+            "href": "https://incrussia.ru/understand/maksim-zhurilo-i-love-running-o-tom-kak-postroit-biznes-na-zhelanii-lyudej-pobezhdat/"
+          }
+        ]
+      },
+      {
+        "id": "supersport-forbes-png",
+        "label": "I Love SuperSport in Forbes",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-forbes.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Forbes",
+            "href": "https://www.forbes.ru/milliardery/339215-boguslavskiy-investiroval-v-proekt-i-love-running-family"
+          }
+        ]
+      },
+      {
+        "id": "supersport-vedomosti-png",
+        "label": "Ведомости",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-vedomosti.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Ведомости",
+            "href": "https://www.vedomosti.ru/business/articles/2017/02/15/677695-fond-boguslavskogo-sportivnogo-proekta"
+          }
+        ]
+      },
+      {
+        "id": "supersport-cyclists-jpg",
+        "label": "Cyclists",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-cyclists.jpg"
+        }
+      },
+      {
+        "id": "supersport-track-jpg",
+        "label": "Runners on a track",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-track.jpg"
+        }
+      },
+      {
+        "id": "supersport-open-water-jpg",
+        "label": "Open-water swimming",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-open-water.jpg"
+        }
+      },
+      {
+        "id": "supersport-running-jpg",
+        "label": "Runners",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-running.jpg"
+        }
+      },
+      {
+        "id": "supersport-cycling-jpg",
+        "label": "Cycling",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-cycling.jpg"
+        }
+      },
+      {
+        "id": "supersport-pool-jpg",
+        "label": "Swimming in the pool",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-pool.jpg"
+        }
+      },
+      {
+        "id": "supersport-skiing-webp",
+        "label": "Skiing",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/I Love SuperSport/supersport-skiing.webp"
+        }
+      }
     ],
-    "client": "Inwizo",
-    "location": "Moscow",
-    "year": 2020
-  },
-  {
-    "slug": "izi",
-    "title": "IZI",
-    "types": [
-      "identity"
-    ],
-    "location": "Russia",
-    "year": 2019
-  },
-  {
-    "slug": "junion",
-    "title": "Junion",
-    "types": [
-      "strategy"
-    ],
-    "client": "Yandex",
-    "location": "Russia",
-    "year": 2022,
-    "detailsText": "Packaging and character creation for the brand of children's goods from Yandex"
-  },
-  {
-    "slug": "life-control",
-    "title": "Life Control",
-    "types": [
-      "naming"
-    ],
-    "client": "Life Control",
-    "location": "Moscow",
-    "year": 2022
+    "media": [],
+    "deepOverviewTitles": true
   },
   {
     "slug": "lumin-house",
     "title": "Lumin House",
     "types": [
+      "strategy",
       "naming"
     ],
-    "client": "Lumin House",
-    "location": "Moscow",
-    "year": 2021
-  },
-  {
-    "slug": "m2market",
-    "title": "M2Market",
-    "types": [
-      "naming"
-    ],
-    "client": "M2Market",
-    "location": "New York",
-    "year": 2023
-  },
-  {
-    "slug": "mannequin",
-    "title": "Mannequin",
-    "types": [
-      "strategy"
-    ],
-    "location": "USA",
-    "year": 2023,
-    "detailsText": "AI model agency and production"
-  },
-  {
-    "slug": "manychat",
-    "title": "Manychat",
-    "types": [
-      "strategy"
-    ],
-    "year": "2022-2024",
-    "moreLabel": "manychat.com",
-    "moreUrl": "https://manychat.com/",
-    "detailsText": "Growing fast has its own challenges as it was for world-leading conversational marketing services."
-  },
-  {
-    "slug": "mts-signal",
-    "title": "MTS — Signal",
-    "types": [
-      "physical"
-    ],
-    "client": "MTS",
-    "location": "russia",
-    "year": 2024,
-    "introText": "To represent MTS at the Signal Festival, we designed a set of objects that expand your ability to explore the festival without limits: a set of bandages to keep you moving; a flashlight and a chair to help you find your place anywhere; a crossbody strap to carry everything you need; and a frisbee — to remind you that the most important thing is to have a good time.",
-    "contentItems": [
-      {
-        "id": "1f7a1215-10-avif",
-        "label": "Band-aids",
-        "description": "Funny how one of the first things people remember about childhood is skinned knees — they say so much about what it means to be a kid: carefree, a little reckless, and not really minding",
-        "media": {
-          "src": "./memory/MTS — Signal/1F7A1215-10.avif"
-        }
-      },
-      {
-        "id": "1f7a1221-5-avif",
-        "label": "Band-aids",
-        "description": "Inspired by Signal ‘24 and its theme “Hidden Dimension,” we wanted to uncover the Childish Dimension: playing with friends, having fun, exploring festival territory — and yeah, picking up a few scratches and bruises along the way. No biggie, just patch it up and keep going.",
-        "media": {
-          "src": "./memory/MTS — Signal/1F7A1221-5.avif"
-        }
-      },
-      {
-        "id": "1f7a1230-8-avif",
-        "label": "Band-aids Pack",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/1F7A1230-8.avif"
-        }
-      },
-      {
-        "id": "1f7a1240-23-avif",
-        "label": "Band-aids",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/1F7A1240-23.avif"
-        }
-      },
-      {
-        "id": "1f7a1288-avif",
-        "label": "Crossbody strap",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/1F7A1288.avif"
-        }
-      },
-      {
-        "id": "1f7a1315-2-1-avif",
-        "label": "Crossbody strap",
-        "description": "It’s hard to do a simple thing thousands of times. Thousands of paracord ties to make a single keychain. Thousands of Prusik knots to form one easy loop. Thousands of MOLLE rows to hold any carabiner, rope, ring, chain, or piece of fabric you want.",
-        "media": {
-          "src": "./memory/MTS — Signal/1F7A1315-2%201.avif"
-        }
-      },
-      {
-        "id": "band-aids-process-mp4",
-        "label": "Band-aids Production",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/Band-aids_process.mp4"
-        }
-      },
-      {
-        "id": "mts-crossbody-avif",
-        "label": "Crossbody strap",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_crossbody.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "crossbody-illustration-avif",
-        "label": "Crossbody strap WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/crossbody%20illustration.avif"
-        }
-      },
-      {
-        "id": "img-0318-avif",
-        "label": "Crossbody strap",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/IMG_0318.avif"
-        }
-      },
-      {
-        "id": "img-0324-avif",
-        "label": "Crossbody strap",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/IMG_0324.avif"
-        }
-      },
-      {
-        "id": "img-0325-avif",
-        "label": "Crossbody strap",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/IMG_0325.avif"
-        }
-      },
-      {
-        "id": "img-0341-avif",
-        "label": "Pack",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/IMG_0341.avif"
-        }
-      },
-      {
-        "id": "mts-band-aid-avif",
-        "label": "Band-aids Pack",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_band_aid.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "mts-crossbody-pack-avif",
-        "label": "Crossbody strap Pack",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_crossbody_pack.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "mts-process-2-avif",
-        "label": "Crossbody strap production",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_process_2.avif"
-        }
-      },
-      {
-        "id": "mts-process-3-mp4",
-        "label": "O-ring and strap in matching red",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_process_3.mp4"
-        }
-      },
-      {
-        "id": "mts-process-4-avif",
-        "label": "Final version",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_process_4.avif"
-        }
-      },
-      {
-        "id": "mts-process-5-avif",
-        "label": "Crossbody strap production",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_process_5.avif"
-        }
-      },
-      {
-        "id": "mts-process-6-avif",
-        "label": "Strap colors",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_process_6.avif"
-        }
-      },
-      {
-        "id": "mts-process-7-avif",
-        "label": "Pantone 186 C",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_process_7.avif"
-        }
-      },
-      {
-        "id": "mts-process-8-avif",
-        "label": "Crossbody strap production",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_process_8.avif"
-        }
-      },
-      {
-        "id": "mts-process-9-avif",
-        "label": "Band-aids Production",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_process_9.avif"
-        }
-      },
-      {
-        "id": "mts-process-10-avif",
-        "label": "Band-aids Production",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_process_10.avif"
-        }
-      },
-      {
-        "id": "mts-process-11-avif",
-        "label": "Crossbody strap WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_process_11.avif"
-        }
-      },
-      {
-        "id": "mts-process-12-avif",
-        "label": "Band-aids WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/mts_process_12.avif"
-        }
-      },
-      {
-        "id": "photo-2024-06-30-14-56-12-avif",
-        "label": "Carabiner #3",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/photo_2024-06-30%2014.56.12.avif"
-        }
-      },
-      {
-        "id": "photo-2024-07-01-12-02-40-avif",
-        "label": "Fastex 9#, 10#",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS — Signal/photo_2024-07-01%2012.02.40.avif"
-        }
-      }
-    ],
-    "media": [
-      {
-        "src": "./memory/MTS — Signal/1F7A1221-5.avif"
-      },
-      {
-        "src": "./memory/MTS — Signal/mts_band_aid.avif"
-      }
-    ]
-  },
-  {
-    "slug": "mts-30-years",
-    "title": "MTS 30 years",
-    "types": [
-      "physical"
-    ],
-    "client": "MTS",
+    "hasCaseText": true,
+    "client": "[Hutton](https://hutton.ru/)",
     "location": "Russia",
-    "year": 2024,
-    "moreLabel": "Link",
-    "moreUrl": "https://www.sostav.ru/publication/mts-merch-64501.html",
-    "introText": "A collection of seven items created to mark the 30th anniversary of MTS: a hand warmer, a longsleeve shirt, a zip-up hoodie, a customizable bag with interchangeable pockets, a puffer vest, and a hood — everything a person needs for life in a Russian winter.",
+    "year": "2019-2021",
+    "moreLabel": "LINK",
+    "moreUrl": "https://luminhouse.ru/",
+    "detailsText": "It all began with a home open to light. Built around the idea of a bright, airy living space, this new house hidden in the old center of Moscow was trying to find its modern audience.",
     "contentItems": [
       {
-        "id": "mts30-1-avif",
-        "label": "Packaging",
-        "description": "",
+        "id": "pasted-image-20261115183045",
+        "label": "To the new symbols of premium",
+        "description": "Having the architectural vision in our hands, we started with audience research. Capricious and hard to reach, the audience showed clear fatigue with the beaten offers of Moscow’s luxury segment. The lack of modern solutions in a golden sea of traditional luxury codes had created a striking gap between demand and supply. We were among the first lucky ones to catch it and shift our approach to symbols of luxury — away from status statements and toward artistry and individualism.",
         "media": {
-          "src": "./memory/MTS 30 years/MTS30_1.avif"
+          "src": "./memory/Lumin House/lumin-lamps.png",
+          "role": "diagram"
         }
       },
       {
-        "id": "mts30-2-avif",
-        "label": "Bag with interchangeable pockets",
+        "id": "a-shift-in-luxury-codes",
+        "label": "A shift in luxury codes",
         "description": "",
-        "media": {
-          "src": "./memory/MTS 30 years/MTS30_2.avif"
-        }
-      },
-      {
-        "id": "mts30-3-avif",
-        "label": "Zip-up hoodie",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS 30 years/MTS30_3.avif"
-        }
-      },
-      {
-        "id": "mts30-4-avif",
-        "label": "longsleeve",
-        "description": "Red bungee cord at the cuff. Adjustable fit.",
-        "media": {
-          "src": "./memory/MTS 30 years/MTS30_4.avif"
-        }
-      },
-      {
-        "id": "mts30-5-avif",
-        "label": "Longsleeve",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS 30 years/MTS30_5.avif"
-        }
-      },
-      {
-        "id": "mts30-6-avif",
-        "label": "Hand warmer",
-        "description": "",
-        "media": {
-          "src": "./memory/MTS 30 years/MTS30_6.avif"
+        "block": {
+          "kind": "diagram",
+          "width": 400,
+          "height": 211,
+          "elements": [
+            {
+              "kind": "muted",
+              "x": 76,
+              "y": 31,
+              "text": "Existing supply",
+              "fontSize": 14
+            },
+            {
+              "kind": "muted",
+              "x": 324,
+              "y": 31,
+              "text": "Emerging demand",
+              "fontSize": 14
+            },
+            {
+              "kind": "muted",
+              "x": 200,
+              "y": 42,
+              "text": "Gap",
+              "fontSize": 14
+            },
+            {
+              "kind": "fill",
+              "path": "M160 52 H240 V53 H160 Z M160 49 H161 V56 H160 Z M239 49 H240 V56 H239 Z",
+              "shade": 76
+            },
+            {
+              "kind": "muted",
+              "x": 76,
+              "y": 73,
+              "text": "Status",
+              "fontSize": 14
+            },
+            {
+              "kind": "text",
+              "x": 324,
+              "y": 73,
+              "text": "Artistry",
+              "fontSize": 14
+            },
+            {
+              "kind": "muted",
+              "x": 76,
+              "y": 105,
+              "text": "Heritage",
+              "fontSize": 14
+            },
+            {
+              "kind": "text",
+              "x": 324,
+              "y": 105,
+              "text": "Individualism",
+              "fontSize": 14
+            },
+            {
+              "kind": "muted",
+              "x": 76,
+              "y": 137,
+              "text": "Tradition",
+              "fontSize": 14
+            },
+            {
+              "kind": "text",
+              "x": 324,
+              "y": 137,
+              "text": "Modernity",
+              "fontSize": 14
+            },
+            {
+              "kind": "arrow",
+              "path": "M76 164 H324"
+            },
+            {
+              "kind": "text",
+              "x": 200,
+              "y": 191,
+              "text": "A shift in luxury codes",
+              "fontSize": 14
+            }
+          ]
         },
-        "physical": true
+        "hideCaption": true
       },
       {
-        "id": "mts30-7-avif",
-        "label": "puffer vest",
-        "description": "Back detail with MTC FW'23 label.",
-        "media": {
-          "src": "./memory/MTS 30 years/MTS30_7.avif"
+        "id": "brand-statement",
+        "label": "Welcome to your bright present",
+        "description": "Welcome to your bright present. One of our core findings was the importance of the present for this audience: not the past, which feels dark, and not the future, which is never promised, but tangible nowness.\n\nSo instead of leaning on the old symbolism of the luxury segment — traditional values, heritage, familiar markers of prestige — we moved the story into the present. And for that present, we needed a solid symbol that could tell the story of a modern home. That is where the idea clicked 💡",
+        "block": {
+          "kind": "diagram",
+          "width": 386,
+          "height": 157,
+          "elements": [
+            {
+              "kind": "muted",
+              "x": 51,
+              "y": 26,
+              "text": "Past"
+            },
+            {
+              "kind": "text",
+              "x": 193,
+              "y": 26,
+              "text": "Present"
+            },
+            {
+              "kind": "muted",
+              "x": 335,
+              "y": 26,
+              "text": "Future"
+            },
+            {
+              "kind": "fill",
+              "path": "M25 54 H225 V55 H25 Z",
+              "shade": 87
+            },
+            {
+              "kind": "dotted",
+              "path": "M225 54.5 H362",
+              "shade": 73
+            },
+            {
+              "kind": "fill",
+              "path": "M45 54.5 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0",
+              "shade": 9
+            },
+            {
+              "kind": "fill",
+              "path": "M183 54.5 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0",
+              "shade": 100
+            },
+            {
+              "kind": "path",
+              "path": "M183 54.5 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0"
+            },
+            {
+              "kind": "fill",
+              "path": "M189.6 54.5 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0",
+              "shade": 9
+            },
+            {
+              "kind": "fill",
+              "path": "M329 54.5 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0",
+              "shade": 100
+            },
+            {
+              "kind": "path",
+              "path": "M329 54.5 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0",
+              "shade": 65
+            },
+            {
+              "kind": "muted",
+              "x": 51,
+              "y": 82,
+              "text": "Dark"
+            },
+            {
+              "kind": "text",
+              "x": 193,
+              "y": 82,
+              "text": "Tangible"
+            },
+            {
+              "kind": "muted",
+              "x": 335,
+              "y": 82,
+              "text": "Unpromised"
+            },
+            {
+              "kind": "text",
+              "x": 193,
+              "y": 135,
+              "text": "Welcome to your bright present."
+            }
+          ]
         }
       },
       {
-        "id": "mts30-8-avif",
-        "label": "full collection",
+        "id": "4eb0595dfc72fb6a5b05fcfac5d252b3-jpg",
+        "label": "We had an idea",
+        "description": "The smart bulb became not just a symbol of the modern home, but the perfect symbol for this house in particular, with its walls built from alternating transparent and matte glass panels. The building itself gave that idea real weight.\n\nIn daylight, its white and transparent surfaces catch and diffuse the changing city around it. In the evening, the house begins to glow from within, apartment by apartment, almost like a quiet light installation in the middle of the city.",
+        "media": {
+          "src": "./memory/Lumin House/4eb0595dfc72fb6a5b05fcfac5d252b3.jpg"
+        }
+      },
+      {
+        "id": "lumin-house-1607096236-2456823759749570872-15855342274-jpg",
+        "label": "Light as light",
+        "description": "Following that strategic route, we looked for a name that could convey light as semiotics, and technology and modernity as meaning. Lumin was the answer: a name that seems to carry light inside itself, with a distinct phonetic shape: very light from every angle.",
+        "media": {
+          "src": "./memory/Lumin House/lumin_house_1607096236_2456823759749570872_15855342274.jpg"
+        }
+      },
+      {
+        "id": "lumin-naming",
+        "label": "luminous, luminosity, illuminate → Lumin",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/MTS 30 years/MTS30_8.avif"
+          "src": "./memory/Lumin House/lumin-naming.png",
+          "role": "diagram"
         }
       },
       {
-        "id": "mts30-9-avif",
-        "label": "puffer vest + hood",
-        "description": "Vest and detachable hood worn together. The full winter configuration.",
-        "media": {
-          "src": "./memory/MTS 30 years/MTS30_9.avif"
-        }
-      },
-      {
-        "id": "mts30-10-avif",
-        "label": "Puffer vest and hood",
+        "id": "light-and-meaning",
+        "label": "Light and meaning",
         "description": "",
-        "media": {
-          "src": "./memory/MTS 30 years/MTS30_10.avif"
+        "block": {
+          "kind": "diagram",
+          "width": 314,
+          "height": 172,
+          "elements": [
+            {
+              "kind": "muted",
+              "x": 47,
+              "y": 24,
+              "text": "Semiotics"
+            },
+            {
+              "kind": "muted",
+              "x": 267,
+              "y": 24,
+              "text": "Meaning"
+            },
+            {
+              "kind": "text",
+              "x": 47,
+              "y": 59,
+              "text": "Light"
+            },
+            {
+              "kind": "text",
+              "x": 267,
+              "y": 54,
+              "text": "Technology"
+            },
+            {
+              "kind": "text",
+              "x": 267,
+              "y": 76,
+              "text": "Modernity"
+            },
+            {
+              "kind": "path",
+              "path": "M47 75 V99 H267 V88"
+            },
+            {
+              "kind": "arrow",
+              "path": "M157 99 V125"
+            },
+            {
+              "kind": "text",
+              "x": 157,
+              "y": 150,
+              "text": "Lumin"
+            }
+          ]
         },
-        "physical": true
+        "hideCaption": true
       },
       {
-        "id": "mts30-11-avif",
-        "label": "look 2",
-        "description": "",
+        "id": "lumin-house-1609767259-2479229920872464566-15855342274-1-jpg",
+        "label": "Build from the fundament",
+        "description": "It all began with a home open to light. Built around the idea of a bright, airy living space, this new house hidden in the old center of Moscow was trying to find its modern audience.",
         "media": {
-          "src": "./memory/MTS 30 years/MTS30_11.avif"
+          "src": "./memory/Lumin House/lumin_house_1609767259_2479229920872464566_15855342274%201.jpg"
         }
       },
       {
-        "id": "mts30-12-avif",
-        "label": "look 1",
+        "id": "252041438-620366885629857-4349821195134521544-n-jpg",
+        "label": "Lumin House",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/MTS 30 years/MTS30_12.avif"
+          "src": "./memory/Lumin House/252041438_620366885629857_4349821195134521544_n.jpg"
         }
       },
       {
-        "id": "mts30-13-avif",
-        "label": "look 3",
+        "id": "pasted-image-20260520163212-png",
+        "label": "Lumin House street view",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/MTS 30 years/MTS30_13.avif"
+          "src": "./memory/Lumin House/Pasted%20image%2020260520163212.png"
         }
       },
       {
-        "id": "mts30-14-avif",
-        "label": "look 1",
+        "id": "lumin-exterior-jpg",
+        "label": "Lumin House lit facade",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/MTS 30 years/MTS30_14.avif"
+          "src": "./memory/Lumin House/lumin-exterior.jpg"
         }
       },
       {
-        "id": "mts30-15-avif",
-        "label": "look 5",
+        "id": "lumin-materials-jpg",
+        "label": "Lumin House materials",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/MTS 30 years/MTS30_15.avif"
+          "src": "./memory/Lumin House/lumin-materials.jpg"
         }
       },
       {
-        "id": "mts30-16-avif",
-        "label": "look 5",
+        "id": "lumin-facade-jpg",
+        "label": "Lumin House dark facade",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/MTS 30 years/MTS30_16.avif"
+          "src": "./memory/Lumin House/lumin-facade.jpg"
+        }
+      },
+      {
+        "id": "lumin-interior-jpg",
+        "label": "Lumin House interior",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Lumin House/lumin-interior.jpg"
         }
       }
     ],
-    "media": [
-      {
-        "src": "./memory/MTS 30 years/MTS30_10.avif"
-      }
-    ]
+    "media": [],
+    "deepOverviewTitles": true
   },
   {
     "slug": "mts-laptop-bag",
@@ -1661,10 +1177,11 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "physical"
     ],
+    "hasCaseText": true,
     "client": "MTS",
     "location": "Russia",
     "year": "2024-2025",
-    "introText": "A laptop bag and a power bank designed for close brand partners and VIP subscribers. Its unique ergonomic shape is специально crafted to comfortably carry a laptop by hand, on the shoulder, or crossbody, while the internal pocket system keeps everything you need for daily use within easy reach.",
+    "introText": "We designed a bag that makes carrying everything a little easier. A soft, quilted silver body with a special recess for your hand lets you carry it like a folder, while a detachable strap takes it over the shoulder or crossbody.",
     "contentItems": [
       {
         "id": "laptopbag-1-avif",
@@ -1831,9 +1348,160 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "naming"
     ],
-    "client": "Mute",
-    "location": "Moscow",
-    "year": 2021
+    "about": "Hair salon chain",
+    "hasCaseText": true,
+    "client": "MUTE (FKA NOIR)",
+    "location": "Russia",
+    "year": 2018,
+    "detailsText": "When Moscow's cult salon chain NOIR needed a new name, we wanted to keep its character without keeping its colour.",
+    "contentItems": [
+      {
+        "id": "noir",
+        "label": "Starting in the darkness",
+        "description": "When Moscow's cult salon chain NOIR needed a new name, we wanted to keep its character without keeping its colour.",
+        "media": {
+          "src": "./memory/Mute/noir-to-mute.jpg"
+        }
+      },
+      {
+        "id": "mute",
+        "label": "Switching senses",
+        "description": "NOIR means black — the absence of light. Rather than searching for another shade, we took absence itself as our starting point and switched senses: from sight to sound. MUTE means silenced, a familiar word with the same sharp simplicity, but an entirely different kind of presence.",
+        "block": {
+          "kind": "diagram",
+          "width": 430,
+          "height": 168,
+          "elements": [
+            {
+              "kind": "text",
+              "x": 44,
+              "y": 45,
+              "text": "LIGHT"
+            },
+            {
+              "kind": "text",
+              "x": 386,
+              "y": 45,
+              "text": "NOIR"
+            },
+            {
+              "kind": "path",
+              "path": "M85 14 H345 V67 H85 Z"
+            },
+            {
+              "kind": "fill",
+              "path": "M86 15 H137 V66 H86 Z",
+              "shade": 100
+            },
+            {
+              "kind": "fill",
+              "path": "M137 15 H189 V66 H137 Z",
+              "shade": 80
+            },
+            {
+              "kind": "fill",
+              "path": "M189 15 H241 V66 H189 Z",
+              "shade": 55
+            },
+            {
+              "kind": "fill",
+              "path": "M241 15 H293 V66 H241 Z",
+              "shade": 30
+            },
+            {
+              "kind": "fill",
+              "path": "M293 15 H344 V66 H293 Z",
+              "shade": 8
+            },
+            {
+              "kind": "text",
+              "x": 44,
+              "y": 126,
+              "text": "SOUND"
+            },
+            {
+              "kind": "text",
+              "x": 386,
+              "y": 126,
+              "text": "MUTE"
+            },
+            {
+              "kind": "path",
+              "path": "M85 122 q3 -52 6 0 t6 0 q3 -44 6 0 t6 0 q3 -38 6 0 t6 0 q3 -32 6 0 t6 0 q3 -28 6 0 t6 0 q3 -25 6 0 t6 0 q3 -21 6 0 t6 0 q3 -18 6 0 t6 0 q3 -15 6 0 t6 0 q3 -12 6 0 t6 0 q3 -9 6 0 t6 0 q3 -6 6 0 t6 0 q3 -4 6 0 t6 0 q3 -2 6 0 t6 0 H345"
+            }
+          ]
+        }
+      },
+      {
+        "id": "hair-salon",
+        "label": "New way to say it",
+        "description": "There's a pleasing contradiction in calling a place full of hairdryers, music, and conversations MUTE. The name doesn't ask the salon to become silent. It takes what NOIR already knew how to do — make an impression by taking something away — and finds a new way to say it.",
+        "media": {
+          "src": "./memory/Mute/mute-wordmark.jpg"
+        }
+      },
+      {
+        "id": "mute-instagram-png",
+        "label": "@mute.moscow",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Mute/mute-instagram.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "@mute.moscow",
+            "href": "https://www.instagram.com/mute.moscow/"
+          }
+        ]
+      },
+      {
+        "id": "mute-salon-webp",
+        "label": "13 Gazetny Lane, Building 1, Moscow, Russia",
+        "description": "",
+        "media": {
+          "src": "./memory/Mute/mute-salon.webp"
+        }
+      },
+      {
+        "id": "gazetny-lane-interior",
+        "label": "13 Gazetny Lane, Building 1, Moscow, Russia",
+        "description": "",
+        "media": {
+          "src": "./memory/Mute/mute-salon-interior.webp"
+        }
+      },
+      {
+        "id": "mute-salon-detail-jpg",
+        "label": "Mute salon detail",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Mute/mute-salon-detail.jpg"
+        }
+      },
+      {
+        "id": "mute-salon-reception-jpg",
+        "label": "Mute salon reception",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Mute/mute-salon-reception.jpg"
+        }
+      },
+      {
+        "id": "mute-salon-campaign-jpg",
+        "label": "Mute salon campaign",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Mute/mute-salon-campaign.jpg"
+        }
+      }
+    ],
+    "media": [],
+    "deepOverviewTitles": true
   },
   {
     "slug": "nda",
@@ -1841,8 +1509,9 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "physical"
     ],
-    "client": "MTS",
-    "location": "Russia",
+    "hasCaseText": true,
+    "client": "NDA",
+    "location": "WW",
     "year": 2025,
     "introText": "Development of a custom fragrance and perfume bottle that best represents the brand's semiotic map: composure, strength, and structure.\n\nSix metal plates, 24 bolts, and your hands are enough to build something real. No mold. No shortcuts. Just parts, purpose, and a bit of play\n\nPerfume bottle for Undisclosed client",
     "contentItems": [
@@ -1965,12 +1634,278 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "naming"
     ],
+    "hasCaseText": true,
     "client": "Noda",
-    "location": "New York",
+    "location": "Asia",
     "year": 2020,
     "moreLabel": "link",
     "moreUrl": "https://www.linkedin.com/products/nauphone-noda-contact-center/",
-    "detailsText": "An all-in-one IT solution for call centers—understanding like a nod and strong like a knot"
+    "detailsText": "Naumen, a call center software developer, needed a name that would plainly convey the essence of their work on the Asian market and help to build strong connections between different countries and cultures. This project led us to the search for a common language.",
+    "contentItems": [
+      {
+        "id": "naumen",
+        "label": "New presence",
+        "description": "Naumen, a call center software developer, needed a name that would plainly convey the essence of their work on the Asian market and help to build strong connections between different countries and cultures. This project led us to the search for a common language.",
+        "block": {
+          "kind": "diagram",
+          "width": 455,
+          "height": 154,
+          "elements": [
+            {
+              "kind": "image",
+              "x": 4,
+              "y": 44,
+              "w": 246,
+              "h": 69,
+              "label": "Naumen",
+              "src": "./memory/Noda/Logo_NAUMEN_2020.png"
+            },
+            {
+              "kind": "arrow",
+              "path": "M265 78 H296"
+            },
+            {
+              "kind": "image",
+              "x": 316,
+              "y": 9,
+              "w": 130,
+              "h": 130,
+              "label": "Globe",
+              "src": "./memory/Noda/globe.webp"
+            }
+          ]
+        }
+      },
+      {
+        "id": "across-languages",
+        "label": "New knot",
+        "description": "We tapped into the idea of the global network interconnected precisely by call centers. In various languages, the term 'nod' denotes a link between elements: node (English); nod (Swedish); nodo (Spanish); nút (Vietnamese); नोड—nod (Hindi). It’s like ‘banana’ but in the tech connectivity realm. Noda emphasizes the strength and stability of the connection—the primary function of a call center.",
+        "block": {
+          "kind": "diagram",
+          "width": 418,
+          "height": 235,
+          "elements": [
+            {
+              "kind": "path",
+              "path": "M178 96 H240 V125 H178 Z"
+            },
+            {
+              "kind": "arrow",
+              "path": "M209 96 V42"
+            },
+            {
+              "kind": "arrow",
+              "path": "M178 99 L83 67"
+            },
+            {
+              "kind": "arrow",
+              "path": "M240 99 L335 67"
+            },
+            {
+              "kind": "arrow",
+              "path": "M178 125 L73 170"
+            },
+            {
+              "kind": "arrow",
+              "path": "M209 125 V173"
+            },
+            {
+              "kind": "arrow",
+              "path": "M240 125 L345 170"
+            },
+            {
+              "kind": "text",
+              "x": 209,
+              "y": 115,
+              "text": "Noda"
+            },
+            {
+              "kind": "text",
+              "x": 209,
+              "y": 21,
+              "text": "node"
+            },
+            {
+              "kind": "muted",
+              "x": 209,
+              "y": 37,
+              "text": "EN"
+            },
+            {
+              "kind": "text",
+              "x": 77,
+              "y": 47,
+              "text": "nod"
+            },
+            {
+              "kind": "muted",
+              "x": 77,
+              "y": 62,
+              "text": "SV"
+            },
+            {
+              "kind": "text",
+              "x": 341,
+              "y": 47,
+              "text": "nodo"
+            },
+            {
+              "kind": "muted",
+              "x": 341,
+              "y": 62,
+              "text": "ES"
+            },
+            {
+              "kind": "text",
+              "x": 65,
+              "y": 190,
+              "text": "nút"
+            },
+            {
+              "kind": "muted",
+              "x": 65,
+              "y": 208,
+              "text": "VI"
+            },
+            {
+              "kind": "text",
+              "x": 209,
+              "y": 190,
+              "text": "诺大 (Nuò Dà)"
+            },
+            {
+              "kind": "muted",
+              "x": 209,
+              "y": 208,
+              "text": "ZH"
+            },
+            {
+              "kind": "text",
+              "x": 354,
+              "y": 190,
+              "text": "नोड (nod)"
+            },
+            {
+              "kind": "muted",
+              "x": 354,
+              "y": 208,
+              "text": "HI"
+            }
+          ]
+        }
+      },
+      {
+        "id": "nuo-da",
+        "label": "Nuò Dà",
+        "description": "The research revealed the need to adapt the name for the Chinese market, leading to the conception of 'Nuò Dà', which means 'Great Prospects' in Mandarin Chinese.",
+        "media": {
+          "src": "./memory/Noda/nuo.gif"
+        }
+      },
+      {
+        "id": "great-prospects",
+        "label": "Great Prospects",
+        "description": "",
+        "block": {
+          "kind": "diagram",
+          "width": 250,
+          "height": 159,
+          "elements": [
+            {
+              "kind": "text",
+              "x": 65,
+              "y": 23,
+              "text": "NO"
+            },
+            {
+              "kind": "text",
+              "x": 185,
+              "y": 23,
+              "text": "DA"
+            },
+            {
+              "kind": "arrow",
+              "path": "M65 34 V70"
+            },
+            {
+              "kind": "arrow",
+              "path": "M185 34 V70"
+            },
+            {
+              "kind": "text",
+              "x": 65,
+              "y": 92,
+              "text": "NUÒ"
+            },
+            {
+              "kind": "text",
+              "x": 185,
+              "y": 92,
+              "text": "DÀ"
+            },
+            {
+              "kind": "path",
+              "path": "M65 101 v18 H185 v-18"
+            },
+            {
+              "kind": "arrow",
+              "path": "M125 119 v10"
+            },
+            {
+              "kind": "text",
+              "x": 125,
+              "y": 149,
+              "text": "Great Prospects"
+            }
+          ]
+        },
+        "hideCaption": true
+      },
+      {
+        "id": "eleven-years-later",
+        "label": "Eleven years later",
+        "description": "Eleven years later, Noda took center stage, replacing Naumen as the primary brand.",
+        "block": {
+          "kind": "diagram",
+          "width": 455,
+          "height": 145,
+          "elements": [
+            {
+              "kind": "image",
+              "x": 5,
+              "y": 44,
+              "w": 217,
+              "h": 60,
+              "label": "Naumen",
+              "src": "./memory/Noda/Logo_NAUMEN_2020.png"
+            },
+            {
+              "kind": "arrow",
+              "path": "M235 74 H270"
+            },
+            {
+              "kind": "image",
+              "x": 285,
+              "y": 25,
+              "w": 159,
+              "h": 99,
+              "label": "Noda",
+              "src": "./memory/Noda/noda-wordmark.webp"
+            }
+          ]
+        }
+      },
+      {
+        "id": "international-telephone-exchange-jpeg",
+        "label": "International Telephone Exchange",
+        "description": "Before the digital era, telephone operators manually connected people across countries and cultures, forming the human infrastructure of global communication.",
+        "media": {
+          "src": "./memory/Noda/international-telephone-exchange.jpeg"
+        }
+      }
+    ],
+    "media": [],
+    "deepOverviewTitles": true
   },
   {
     "slug": "nuum",
@@ -1978,34 +1913,250 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "naming"
     ],
+    "about": "mobile bank for gamers, created by MTS, Russia’s biggest telecom operator",
+    "hasCaseText": true,
     "client": "MTS",
-    "location": "Moscow",
-    "year": 2022,
-    "detailsText": "An onomatopoeian naming for a streaming platform, imitating the sound of a portal in games and series"
-  },
-  {
-    "slug": "ostin",
-    "title": "O’stin",
-    "types": [
-      "strategy"
+    "location": "CIS, Russia",
+    "year": 2020,
+    "detailsText": "A 2021 fintech venture that got us, casual-to-hardcore gamers, extremely excited.",
+    "contentItems": [
+      {
+        "id": "neobank",
+        "label": "Neobank for videogame",
+        "description": "The team described the concept of their neobank for videogame enthusiasts as a portal that connects the real world with the realm of videogames — converting cash-back into in-game currencies and virtual goodies.",
+        "media": {
+          "src": "./memory/Nuum/ready-player-one.jpg"
+        }
+      },
+      {
+        "id": "portal",
+        "label": "Portal in to the gaming world",
+        "description": "We tapped into the idea of portal and used our beloved onomatopoeia to reveal the essence of the brand. Portals in science fiction films and videogames always go “NUUM”. In the real world domain, the name hints towards NumLock and NumPad, both keys being equally useful in old-school gaming and modern-day finance.",
+        "media": {
+          "src": "./memory/Nuum/numpad.webp"
+        }
+      },
+      {
+        "id": "nuum",
+        "label": "Game for a name",
+        "description": "Essentially, we came up with a game for a name: it brags a vivid semantic basis, bouncy phonetics, and a bunch of playful connotations.",
+        "media": {
+          "src": "./memory/Nuum/nuum-game-name.jpg"
+        }
+      },
+      {
+        "id": "semantics-phonetics-connotations",
+        "label": "Semantics, phonetics, connotations",
+        "description": "",
+        "block": {
+          "kind": "diagram",
+          "width": 450,
+          "height": 185,
+          "elements": [
+            {
+              "kind": "text",
+              "x": 74,
+              "y": 23,
+              "text": "SEMANTICS"
+            },
+            {
+              "kind": "text",
+              "x": 225,
+              "y": 23,
+              "text": "PHONETICS"
+            },
+            {
+              "kind": "text",
+              "x": 376,
+              "y": 23,
+              "text": "CONNOTATIONS"
+            },
+            {
+              "kind": "path",
+              "path": "M9 34 H139 V148 H9 Z M160 34 H290 V148 H160 Z M311 34 H441 V148 H311 Z"
+            },
+            {
+              "kind": "path",
+              "path": "M74 48 a29 42 0 1 1 0 84 a29 42 0 1 1 0 -84 Z M74 55 a23 35 0 1 1 0 70 a23 35 0 1 1 0 -70 Z"
+            },
+            {
+              "kind": "path",
+              "path": "M327 52 H425 V87 H327 Z M327 95 H425 V130 H327 Z"
+            },
+            {
+              "kind": "text",
+              "x": 225,
+              "y": 94,
+              "text": "NUUM"
+            },
+            {
+              "kind": "text",
+              "x": 376,
+              "y": 74,
+              "text": "NUM LOCK"
+            },
+            {
+              "kind": "text",
+              "x": 376,
+              "y": 117,
+              "text": "NUMPAD"
+            },
+            {
+              "kind": "text",
+              "x": 74,
+              "y": 171,
+              "text": "Portal"
+            },
+            {
+              "kind": "text",
+              "x": 225,
+              "y": 171,
+              "text": "Sound imitation"
+            },
+            {
+              "kind": "text",
+              "x": 376,
+              "y": 171,
+              "text": "Numerical input"
+            }
+          ]
+        },
+        "hideCaption": true
+      },
+      {
+        "id": "real-world-game-world",
+        "label": "Real world / game world",
+        "description": "",
+        "block": {
+          "kind": "diagram",
+          "width": 400,
+          "height": 165,
+          "elements": [
+            {
+              "kind": "text",
+              "x": 87,
+              "y": 34,
+              "text": "REAL WORLD"
+            },
+            {
+              "kind": "text",
+              "x": 313,
+              "y": 34,
+              "text": "GAME WORLD"
+            },
+            {
+              "kind": "text",
+              "x": 87,
+              "y": 91,
+              "text": "NUM LOCK"
+            },
+            {
+              "kind": "text",
+              "x": 87,
+              "y": 113,
+              "text": "NUMPAD"
+            },
+            {
+              "kind": "path",
+              "path": "M200 34 a44 61 0 1 1 0 122 a44 61 0 1 1 0 -122 Z M200 40 a38 55 0 1 1 0 110 a38 55 0 1 1 0 -110 Z"
+            },
+            {
+              "kind": "text",
+              "x": 200,
+              "y": 100,
+              "text": "NUUM"
+            },
+            {
+              "kind": "text",
+              "x": 313,
+              "y": 100,
+              "text": "Portal sound"
+            }
+          ]
+        },
+        "hideCaption": true
+      },
+      {
+        "id": "stargate-1994-jpeg",
+        "label": "Stargate, 1994",
+        "description": "",
+        "media": {
+          "src": "./memory/Nuum/stargate-1994.jpeg"
+        }
+      },
+      {
+        "id": "stargate-poster",
+        "label": "Stargate, 1994",
+        "description": "",
+        "media": {
+          "src": "./memory/Nuum/stargate-poster.jpeg"
+        }
+      },
+      {
+        "id": "portal-2-2011-jpeg",
+        "label": "Portal 2, 2011",
+        "description": "",
+        "media": {
+          "src": "./memory/Nuum/portal-2-2011.jpeg"
+        }
+      },
+      {
+        "id": "nuum-game-onomatopoeia-jpeg",
+        "label": "Onomatopoeia in games",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Nuum/nuum-game-onomatopoeia.jpeg"
+        }
+      },
+      {
+        "id": "nuum-game-lettering-jpeg",
+        "label": "Game lettering",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Nuum/nuum-game-lettering.jpeg"
+        }
+      },
+      {
+        "id": "nuum-batman-jpeg",
+        "label": "Batman sound effects",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Nuum/nuum-batman.jpeg"
+        }
+      },
+      {
+        "id": "nuum-wham-jpeg",
+        "label": "Wham!",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Nuum/nuum-wham.jpeg"
+        }
+      },
+      {
+        "id": "nuum-kapow-jpeg",
+        "label": "Kapow!",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Nuum/nuum-kapow.jpeg"
+        }
+      },
+      {
+        "id": "nuum-sound-effects-jpeg",
+        "label": "Comic sound effects",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Nuum/nuum-sound-effects.jpeg"
+        }
+      }
     ],
-    "location": "Russia",
-    "year": 2019,
-    "detailsText": "POSM update for retail outlets"
-  },
-  {
-    "slug": "outstep",
-    "title": "outstep",
-    "types": [
-      "naming",
-      "identity",
-      "physical"
-    ],
-    "client": "Yandex",
-    "location": "Russia",
-    "year": 2023,
-    "moreLabel": "link",
-    "moreUrl": "https://market.yandex.ru/brands--outstep/53632161"
+    "media": [],
+    "deepOverviewTitles": true
   },
   {
     "slug": "parpa",
@@ -2013,229 +2164,238 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "naming"
     ],
+    "hasCaseText": true,
     "client": "Parpa",
-    "location": "Italy",
+    "location": "Italy, Russia",
     "year": 2018,
     "moreLabel": "parpa.it",
     "moreUrl": "https://parpa.it",
-    "detailsText": "Italian brand of bed sheets in the modern luxury segment"
-  },
-  {
-    "slug": "qvalon",
-    "title": "Qvalon",
-    "types": [
-      "strategy",
-      "naming",
-      "identity"
-    ],
-    "client": "Qvalon",
-    "location": "New York",
-    "year": 2022,
-    "moreLabel": "qvalon.com",
-    "moreUrl": "https://qvalon.com/",
-    "introText": "A mobile platform that helps teams set goals in retail & e-com",
+    "detailsText": "In 2018 this brand’s founder approached us with her dream — to create a brand of stellar luxurious bed-clothing.",
     "contentItems": [
       {
-        "id": "qvalon-7-webp",
-        "label": "identity",
-        "description": "The core brand image is the scanner — a key element in retail. Qvalon also “scans” the store environment, identifying strengths and weaknesses.\n\nThe scanner takes the form of a perfect circle — a precise shape created through technology.",
+        "id": "texture",
+        "label": "Kinesthetic experience",
+        "description": "We were looking for a name that would create a kinesthetic experience. We wanted it to be soft, warm and a little pebbly, like the feeling you get when running your hand over a freshly washed sheet.",
         "media": {
-          "src": "./memory/Qvalon/qvalon_7.webp"
+          "src": "./memory/Parpa/kinesthetic-experience.jpeg"
         }
       },
       {
-        "id": "57-avif",
-        "label": "Time Scape - Gregory Benford - 1981",
+        "id": "onomatopoeia",
+        "label": "New onomatopoeia",
+        "description": "Parpa is an onomatopoeia, that jolt we make when we cover the bed with fresh blankets, an echoism that makes so much sense it’s weird it doesn’t exist in the language. It’s tactile, energetic, and cozy at the same time, which is all this brand needs to be associated with.",
+        "media": {
+          "src": "./memory/Parpa/parpa-sounds.png",
+          "role": "diagram",
+          "size": "1.22"
+        }
+      },
+      {
+        "id": "parpa-mono",
+        "label": "PARPA → PARPA MONO",
+        "description": "In 2021, brand’s product line expanded with an affordable line of monochrome bed linen we called “Parpa Mono”.",
+        "media": {
+          "src": "./memory/Parpa/parpa-mono.png"
+        },
+        "attachments": [
+          {
+            "kind": "diagram",
+            "width": 345,
+            "height": 156,
+            "elements": [
+              {
+                "kind": "image",
+                "x": 0,
+                "y": 0,
+                "w": 345,
+                "h": 126,
+                "label": "Diamond pattern to solid linen",
+                "src": "./memory/Parpa/parpa-mono-pattern.svg"
+              },
+              {
+                "kind": "text",
+                "x": 62.5,
+                "y": 153,
+                "text": "PARPA",
+                "fontSize": 13.5
+              },
+              {
+                "kind": "text",
+                "x": 282.5,
+                "y": 153,
+                "text": "PARPA MONO",
+                "fontSize": 13.5
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "parpa-website-jpg",
+        "label": "parpa.it",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/Qvalon/%24_57.avif"
-        }
+          "src": "./memory/Parpa/parpa-website.jpg"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "parpa.it",
+            "href": "https://parpa.it/"
+          }
+        ]
       },
       {
-        "id": "1964-10-seventeen-bobbie-brooks-1-susan-van-wyck-avif",
-        "label": "reference",
+        "id": "parpa-identity-webp",
+        "label": "Parpa identity",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/Qvalon/1964%2010%20Seventeen%20Bobbie%20Brooks%201%20Susan%20Van%20Wyck.avif"
+          "src": "./memory/Parpa/parpa-identity.webp"
         }
       },
       {
-        "id": "a18kijo-zal-ac-uf1000-1000-ql80-avif",
-        "label": "Clifford Grobstein - The Strategy of Life - 1965",
+        "id": "parpa-linen-jpg",
+        "label": "Linen layers",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/Qvalon/A18KiJo-ZAL._AC_UF1000%2C1000_QL80_.avif"
+          "src": "./memory/Parpa/parpa-linen.jpg"
         }
       },
       {
-        "id": "logvector-svg",
-        "label": "logo",
+        "id": "parpa-fabric-jpg",
+        "label": "Linen texture",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/Qvalon/logVector.svg"
+          "src": "./memory/Parpa/parpa-fabric.jpg"
         }
       },
       {
-        "id": "mon-avif",
-        "label": "2001: A Space Odyssey — Stanley Kubrick — 1968",
+        "id": "parpa-sheet-webp",
+        "label": "A hand on a sheet",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/Qvalon/mon.avif"
+          "src": "./memory/Parpa/parpa-sheet.webp"
         }
       },
       {
-        "id": "people-001-1-avif",
-        "label": "foto",
+        "id": "parpa-bedroom-light-jpg",
+        "label": "Light and soft fabric",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/Qvalon/people_001_1.avif"
+          "src": "./memory/Parpa/parpa-bedroom-light.jpg"
         }
       },
       {
-        "id": "people-002-avif",
-        "label": "identity",
+        "id": "parpa-curtain-jpg",
+        "label": "Curtain",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/Qvalon/people_002.avif"
+          "src": "./memory/Parpa/parpa-curtain.jpg"
         }
       },
       {
-        "id": "photo-003-avif",
-        "label": "identity",
-        "description": "Building on the idea of a standard, we looked for an image of an ideal state — a reference of absolute, unchanging form: a monolith. The monolith represents the attainment of a perfect form, a benchmark refined and brought to precision.",
-        "media": {
-          "src": "./memory/Qvalon/photo_003.avif"
-        }
-      },
-      {
-        "id": "poster-1-avif",
-        "label": "poter",
+        "id": "parpa-moving-fabric-jpg",
+        "label": "Moving fabric",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/Qvalon/poster_1.avif"
+          "src": "./memory/Parpa/parpa-moving-fabric.jpg"
         }
       },
       {
-        "id": "poster-2-avif",
-        "label": "poster",
+        "id": "parpa-fabric-touch-jpg",
+        "label": "Touching fabric",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/Qvalon/poster_2.avif"
+          "src": "./memory/Parpa/parpa-fabric-touch.jpg"
         }
       },
       {
-        "id": "poster-4-avif",
-        "label": "poster",
+        "id": "parpa-light-and-fabric-jpg",
+        "label": "Light on fabric",
         "description": "",
+        "hideCaption": true,
         "media": {
-          "src": "./memory/Qvalon/poster_4.avif"
-        }
-      },
-      {
-        "id": "poster-5-avif",
-        "label": "poster",
-        "description": "",
-        "media": {
-          "src": "./memory/Qvalon/poster_5.avif"
-        }
-      },
-      {
-        "id": "qvalon-app-copy-3-avif",
-        "label": "social media",
-        "description": "",
-        "media": {
-          "src": "./memory/Qvalon/qvalon_app%20copy%203.avif"
-        }
-      },
-      {
-        "id": "qvalon-app-copy-6-avif",
-        "label": "app",
-        "description": "",
-        "media": {
-          "src": "./memory/Qvalon/qvalon_app%20copy%206.avif"
-        }
-      },
-      {
-        "id": "qvalon-logo-app-001-avif",
-        "label": "logo app",
-        "description": "",
-        "media": {
-          "src": "./memory/Qvalon/qvalon_logo_app_001.avif"
-        }
-      },
-      {
-        "id": "qvalon-mood-002-avif",
-        "label": "qvalon",
-        "description": "Large retailers face staff errors on a daily basis. With many locations, they need a clear system to set up and monitor all processes.\n\nQvalon develops solutions that structure workflows and centralize task management across large retail networks. This helps minimize staff errors. The primary clients for this service are chain retailers: supermarkets, gas stations, and banks.",
-        "media": {
-          "src": "./memory/Qvalon/qvalon_mood_002.avif"
-        }
-      },
-      {
-        "id": "qvalon-posters-001-avif",
-        "label": "Outdoor advertising posters",
-        "description": "",
-        "media": {
-          "src": "./memory/Qvalon/qvalon_posters_001.avif"
-        }
-      },
-      {
-        "id": "qvalon-posters-004-avif",
-        "label": "Outdoor advertising posters",
-        "description": "",
-        "media": {
-          "src": "./memory/Qvalon/qvalon_posters_004.avif"
-        }
-      },
-      {
-        "id": "s-l1600-5-avif",
-        "label": "reference",
-        "description": "Qvalon’s visual code draws on the aesthetic of 1980s scientific journals, conveying rationality on a semiotic level alongside softness and a human touch. This allows Qvalon to stand out from the typically cold, technology-driven B2B landscape.",
-        "media": {
-          "src": "./memory/Qvalon/s-l1600%20(5).avif"
-        }
-      },
-      {
-        "id": "sterling-ruby-5-lance-gerber-3000px-avif",
-        "label": "Sterling Ruby — SPECTER — 2019",
-        "description": "",
-        "media": {
-          "src": "./memory/Qvalon/sterling-ruby-5-lance-gerber-3000px.avif"
-        }
-      },
-      {
-        "id": "tote-bag-mockup-3-avif",
-        "label": "merch",
-        "description": "",
-        "media": {
-          "src": "./memory/Qvalon/Tote_Bag_Mockup_3.avif"
-        }
-      },
-      {
-        "id": "untitled-2-avif",
-        "label": "naming",
-        "description": "A blended name derived from “quality” and “étalon” (French for “measurement standard”). It stands out within the competitive landscape and clearly communicates the company’s purpose: helping maintain a benchmark level of service quality.",
-        "media": {
-          "src": "./memory/Qvalon/Untitled%20(2).avif"
-        }
-      },
-      {
-        "id": "upload-43f9f9a6-971c-4305-9233-db84d2520953-1-avif",
-        "label": "DNA",
-        "description": "",
-        "media": {
-          "src": "./memory/Qvalon/upload-43f9f9a6-971c-4305-9233-db84d2520953%20(1).avif"
+          "src": "./memory/Parpa/parpa-light-and-fabric.jpg"
         }
       }
     ],
-    "media": [
+    "media": [],
+    "deepOverviewTitles": true
+  },
+  {
+    "slug": "qiq",
+    "title": "QIQ",
+    "types": [
+      "naming"
+    ],
+    "about": "Mobile operator for a new generation",
+    "hasCaseText": true,
+    "client": "MTS",
+    "location": "Russia",
+    "year": 2026,
+    "detailsText": "Mobile operators have a funny habit of explaining simplicity in the most complicated ways. For a new operator aimed at a younger generation, we wanted to do the opposite: less talking, less waiting, less unnecessary everything. Kick–starting with the name.",
+    "contentItems": [
       {
-        "src": "./memory/Qvalon/poster_4.avif"
+        "id": "vector-svg",
+        "label": "QIQ",
+        "description": "Mobile operators have a funny habit of explaining simplicity in the most complicated ways. For a new operator aimed at a younger generation, we wanted to do the opposite: less talking, less waiting, less unnecessary everything. Kick–starting with the name.",
+        "media": {
+          "src": "./memory/QIQ/Vector.svg",
+          "role": "vector-logo"
+        }
       },
       {
-        "src": "./memory/Qvalon/logVector.svg"
+        "id": "frame-2085660871-png",
+        "label": "Palindromic Structure",
+        "description": "",
+        "media": {
+          "src": "./memory/QIQ/Frame%202085660871.png"
+        }
+      },
+      {
+        "id": "frame-2085660870-png",
+        "label": "QIQ",
+        "description": "A name that doubles as its own mascot.\n\nIts mirrored Qs and the straight I between them create something unexpected — a curious little character with two eyes, looking around for what's next.\n\nThree letters, two eyes, one sharp sound",
+        "media": {
+          "src": "./memory/QIQ/Frame%202085660870.png"
+        }
+      },
+      {
+        "id": "frame-2085660872-1-png",
+        "label": "Palindromic Structure",
+        "description": "",
+        "media": {
+          "src": "./memory/QIQ/Frame%202085660872%201.png"
+        }
+      },
+      {
+        "id": "frame-2085660873-1-png",
+        "label": "Phonetic Structure",
+        "description": "",
+        "media": {
+          "src": "./memory/QIQ/Frame%202085660873%201.png"
+        }
+      },
+      {
+        "id": "frame-2085660874-2-png",
+        "label": "QIQ",
+        "description": "QIQ (pronounced “kick”) packs the whole attitude into three letters. Short, punchy, impossible to say slowly.",
+        "media": {
+          "src": "./memory/QIQ/Frame%202085660874%202.png"
+        }
       }
-    ]
+    ],
+    "media": [],
+    "deepOverviewTitles": true
   },
   {
     "slug": "rocket",
@@ -2243,10 +2403,13 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "physical"
     ],
+    "hasCaseText": true,
     "client": "Rocket bank",
     "location": "Russia",
     "year": "2025-2026",
-    "introText": "A merch collection by Rocket Bank for new customers and for referrals. Along with the Rocket card, users receive a set including a multitool card, a mirrored card, and an aroma card. And if you invite friends to Rocket, you’ll get a cap, a longsleeve, a hoodie, or a yoga mat — depending on how many friends you bring.",
+    "moreLabel": "@rrrrrrrrrrocket",
+    "moreUrl": "https://www.instagram.com/rrrrrrrrrrocket/",
+    "introText": "Modern life is moving toward sameness — a quiet leveling of differences. Wherever we go, we see the same eggs benedict, natural wine bars, and people dressed the same way. Brands are following the same path: safer, smoother, without sharp edges — designed to fit everyone and push no one away.",
     "contentItems": [
       {
         "id": "long-2-avif",
@@ -2602,716 +2765,520 @@ export const projectsFromMemory = Object.freeze([
     ]
   },
   {
-    "slug": "safer",
-    "title": "safer",
-    "types": [
-      "strategy",
-      "naming",
-      "identity",
-      "physical"
-    ],
-    "location": "Russia",
-    "madeWith": "[Ruki](https://www.instagram.com/use_ruki/)",
-    "year": 2020,
-    "moreLabel": "safer.zone",
-    "moreUrl": "https://safer.zone/",
-    "introText": "Safer is an in-between link between you and the world, making safer contact possible and creating an environment that’s calm, gentle, predictably strong, and reliable",
-    "contentItems": [
-      {
-        "id": "france-25-7434-avif",
-        "label": "soap",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/_france_25_7434.avif"
-        }
-      },
-      {
-        "id": "france-25-8215-avif",
-        "label": "soap",
-        "description": "Solid organic soap with notes of patchouli, cypress, lavender, and bergamot. Compared to liquid soap, it lasts longer and requires less packaging.",
-        "media": {
-          "src": "./memory/safer/_france_25_8215.avif"
-        }
-      },
-      {
-        "id": "black-bottle-1-avif",
-        "label": "black bottle",
-        "description": "Keeps drinks hot for up to 12 hours and cold for up to 24 hours, while weighing under 300 grams.",
-        "media": {
-          "src": "./memory/safer/black_bottle_1.avif"
-        }
-      },
-      {
-        "id": "constant-point-in-the-turbulent-times-avif",
-        "label": "safer DNA",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/constant%20point%20in%20the%20turbulent%20times.avif"
-        }
-      },
-      {
-        "id": "funnel-1-avif",
-        "label": "funnel",
-        "description": "A funnel that is convenient to take on any trip, so that great coffee is always with you. The three-sheet food-grade steel construction folds up compactly, while the perforations on the walls additionally aerate the coffee, fully unlocking its flavor.",
-        "media": {
-          "src": "./memory/safer/funnel_1.avif"
-        }
-      },
-      {
-        "id": "funnel-2-avif",
-        "label": "48°23′51.49″N, 2°34′7.65″E",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/funnel_2.avif"
-        }
-      },
-      {
-        "id": "funnel-3-avif",
-        "label": "funnel",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/funnel_3.avif"
-        }
-      },
-      {
-        "id": "funnel-4-avif",
-        "label": "funnel",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/funnel_4.avif"
-        }
-      },
-      {
-        "id": "funnel-avif",
-        "label": "funnel",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/funnel.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "hook-photo-avif",
-        "label": "hook",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/hook_photo.avif"
-        }
-      },
-      {
-        "id": "safer-bottle-1-avif",
-        "label": "43°36′12.28″N, 7°5′52.10″E",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_bottle_1.avif"
-        }
-      },
-      {
-        "id": "safer-bottle-black-avif",
-        "label": "Steel bottle 500 ml (black)",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_bottle_black.avif",
-          "size": "s"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-bottle-closeup-avif",
-        "label": "Black bottle — Coating",
-        "description": "Black stainless steel bottle with a special coating that resists stains, doesn’t chip when dropped (tested), and feels smooth to the touch.",
-        "media": {
-          "src": "./memory/safer/safer_bottle_closeup.avif"
-        }
-      },
-      {
-        "id": "safer-bottle-silver-avif",
-        "label": "Steel bottle 500 ml",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_bottle_silver.avif",
-          "size": "s"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-carabiner-1-avif",
-        "label": "Carabiner & Cord Set",
-        "description": "Set of a lightweight, durable aluminum carabiner and two cord loops — 40 mm and 120 mm. Convenient for attaching a flask or hook to jeans, a jacket, a backpack, or a bag.",
-        "media": {
-          "src": "./memory/safer/safer_carabiner_1.avif"
-        }
-      },
-      {
-        "id": "safer-carabiner-avif",
-        "label": "Carabiner & Cord Set",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_carabiner.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-drawing-12-avif",
-        "label": "soap WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_drawing_12.avif"
-        }
-      },
-      {
-        "id": "safer-drawing-13-avif",
-        "label": "floss WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_drawing_13.avif"
-        }
-      },
-      {
-        "id": "safer-drawing-14-avif",
-        "label": "Funnel WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_drawing_14.avif"
-        }
-      },
-      {
-        "id": "safer-earplugs-1-avif",
-        "label": "Earplugs",
-        "description": "Monthly supply of reusable wax earplugs: one pair for every ten days. Wax earplugs provide reliable noise reduction for sleep, comfort while traveling, and help maintain calm and focus in everyday situations.",
-        "media": {
-          "src": "./memory/safer/safer_earplugs_1.avif"
-        }
-      },
-      {
-        "id": "safer-filters-pack-avif",
-        "label": "PM2.5 Filters (Pack)",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_filters_pack.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-flask-pack-avif",
-        "label": "Reduced-Material Packaging",
-        "description": "The packaging was designed to reduce environmental impact without compromising functionality. An optimized layout and assembly method reduce material use by nearly 60% compared to conventional designs, while eliminating the need for glue or staples.",
-        "media": {
-          "src": "./memory/safer/safer_flask_pack.avif",
-          "size": "s"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-flask-refill-avif",
-        "label": "Flask 30 ml + refill 250 ml",
-        "description": "Refillable sanitizer system with a 30 ml aluminum flask and a 250 ml refill bottle. Designed for repeated use to reduce plastic waste. One refill provides multiple uses of the flask.",
-        "media": {
-          "src": "./memory/safer/safer_flask_refill.avif"
-        }
-      },
-      {
-        "id": "safer-flask-avif",
-        "label": "Flask 30 ml",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_flask.avif",
-          "size": "xs"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-floss-1-avif",
-        "label": "floss",
-        "description": "Lightweight reusable dental floss case with one spool included. The wax-coated floss is made from durable polyester for smoother glide and reduced risk of gum irritation.",
-        "media": {
-          "src": "./memory/safer/safer_floss_1.avif"
-        }
-      },
-      {
-        "id": "safer-floss-2-avif",
-        "label": "floss",
-        "description": "The main issue with plastic isn’t its material, but that it’s usually used only once. A reusable floss case with replaceable spools. When the floss runs out, open the case, replace the spool, and close it again.",
-        "media": {
-          "src": "./memory/safer/safer_floss_2.avif"
-        }
-      },
-      {
-        "id": "safer-floss-avif",
-        "label": "floss",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_floss.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-gradient-avif",
-        "label": "safer tools for everyday life",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_gradient.avif"
-        }
-      },
-      {
-        "id": "safer-graphic-design-avif",
-        "label": "safer visual communication",
-        "description": "observing, studying, capturing moments of life and the human within it.",
-        "media": {
-          "src": "./memory/safer/safer_graphic_design.avif"
-        }
-      },
-      {
-        "id": "safer-hook-drawing-11-avif",
-        "label": "hook WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_hook_drawing_11.avif"
-        }
-      },
-      {
-        "id": "safer-mash-avif",
-        "label": "Universal case",
-        "description": "Universal case designed for a sleep mask, but suitable for anything you want to keep close — neat and organized.",
-        "media": {
-          "src": "./memory/safer/safer_mash.avif",
-          "size": "s"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-mask-1-avif",
-        "label": "Reusable Mask",
-        "description": "Reusable one-size face mask with a filter pocket.",
-        "media": {
-          "src": "./memory/safer/safer_mask_1.avif"
-        }
-      },
-      {
-        "id": "safer-mask-2-avif",
-        "label": "mask 2.0",
-        "description": "Adjustable ear loops allow a one-size fit for most people.",
-        "media": {
-          "src": "./memory/safer/safer_mask_2.avif"
-        }
-      },
-      {
-        "id": "safer-mask-3-avif",
-        "label": "Reusable Mask",
-        "description": "In developing this product, we relied on consistent research insights and our core principle — “Safer for you and for the planet.”\n\n– reusable; – with a filter pocket; – the logo becomes visible only under flash;",
-        "media": {
-          "src": "./memory/safer/safer_mask_3.avif"
-        }
-      },
-      {
-        "id": "safer-mask-4-avif",
-        "label": "mask 2.0 + filter PM 2.5",
-        "description": "Reusable one-size face mask with a filter pocket. 100% viscose provides enhanced breathability, is hypoallergenic, and does not build up static.\n\nPM2.5 filters capture fine particles smaller than 2.5 μm. Such filters are used in hospitals and industrial environments.",
-        "media": {
-          "src": "./memory/safer/safer_mask_4.avif"
-        }
-      },
-      {
-        "id": "safer-mask-avif",
-        "label": "Mask 2.0",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_mask.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-mesh-1-avif",
-        "label": "Universal case",
-        "description": "Universal case designed for an earplug set, but suitable for headphones, cables, and other everyday essentials you want to keep within reach.",
-        "media": {
-          "src": "./memory/safer/safer_mesh_1.avif"
-        }
-      },
-      {
-        "id": "safer-nature-avif",
-        "label": "43°12′08.8″N, 5°29′53.7″E",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_nature.avif"
-        }
-      },
-      {
-        "id": "safer-pack-avif",
-        "label": "safer pack 1.0",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_pack.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-packflask-avif",
-        "label": "Reduced-Material Packaging",
-        "description": "The packaging is made from a single strip of corrugated cardboard, with dimensions optimized for standard sheet sizes. No glue or staples are required for assembly.",
-        "media": {
-          "src": "./memory/safer/safer_packflask.avif"
-        }
-      },
-      {
-        "id": "safer-photo-1-avif",
-        "label": "retractor 1.2",
-        "description": "Updated version of the base retractor — a carabiner-mounted attachment with a retractable mechanism, now with a card holder and a phone case insert.",
-        "media": {
-          "src": "./memory/safer/safer_photo_1.avif"
-        }
-      },
-      {
-        "id": "safer-photo-2-avif",
-        "label": "travel kit",
-        "description": "The safer travel kit includes a toothbrush made from a non-toxic polymer with bamboo bristles, and reusable, recyclable 100 ml bottles for all your essentials.",
-        "media": {
-          "src": "./memory/safer/safer_photo_2.avif"
-        }
-      },
-      {
-        "id": "safer-photo-3-avif",
-        "label": "safer home",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_photo_3.avif"
-        }
-      },
-      {
-        "id": "safer-pillbox-1-avif",
-        "label": "Steel pill case",
-        "description": "designed to keep your vitamins and medication on track.",
-        "media": {
-          "src": "./memory/safer/safer_pillbox_1.avif"
-        }
-      },
-      {
-        "id": "safer-pillbox-2-avif",
-        "label": "Steel pill case",
-        "description": "It consists of three segments, which can be adjusted at any time to carry only what you need.",
-        "media": {
-          "src": "./memory/safer/safer_pillbox_2.avif"
-        }
-      },
-      {
-        "id": "safer-pillbox-render-avif",
-        "label": "Steel pill case",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_pillbox_render.avif",
-          "size": "0.3"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-process-1-mp4",
-        "label": "WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_process_1.mp4"
-        }
-      },
-      {
-        "id": "safer-process-2-avif",
-        "label": "WIP",
-        "description": "Translucent ripstop for safer universal case",
-        "media": {
-          "src": "./memory/safer/safer_process_2.avif"
-        }
-      },
-      {
-        "id": "safer-process-3-avif",
-        "label": "WIP",
-        "description": "Logo engraving on stainless steel",
-        "media": {
-          "src": "./memory/safer/safer_process_3.avif"
-        }
-      },
-      {
-        "id": "safer-process-4-avif",
-        "label": "Pantone 472 U",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_process_4.avif"
-        }
-      },
-      {
-        "id": "safer-process-5-avif",
-        "label": "WIP Hook",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_process_5.avif"
-        }
-      },
-      {
-        "id": "safer-process-6-avif",
-        "label": "WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_process_6.avif"
-        }
-      },
-      {
-        "id": "safer-process-7-avif",
-        "label": "WIP — fragrance development",
-        "description": "Fragrance development for safer is a core part of the product. We treat scent as more than an addition — it shapes the experience. Smell is closely linked to memory and emotion, as the olfactory system is directly connected to the brain areas responsible for both, which is why certain scents can trigger vivid memories and create a stronger emotional response than other stimuli.",
-        "media": {
-          "src": "./memory/safer/safer_process_7.avif"
-        }
-      },
-      {
-        "id": "safer-process-8-avif",
-        "label": "WIP — soap",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_process_8.avif"
-        }
-      },
-      {
-        "id": "safer-process-9-avif",
-        "label": "WIP — soap",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_process_9.avif"
-        }
-      },
-      {
-        "id": "safer-process-10-avif",
-        "label": "WIP — Carabiner & Cord Set",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_process_10.avif"
-        }
-      },
-      {
-        "id": "safer-refill-flask-avif",
-        "label": "safer refill",
-        "description": "Refill is a key part of safer products. We design for repeated use to reduce waste and extend product life — safer for you, safer for the planet.",
-        "media": {
-          "src": "./memory/safer/safer_refill_flask.avif"
-        }
-      },
-      {
-        "id": "safer-refill-avif",
-        "label": "sanitizer 250 ml (cypress)",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_refill.avif",
-          "size": "xs"
-        }
-      },
-      {
-        "id": "safer-retractor-avif",
-        "label": "Retractor 1.2",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_retractor.avif",
-          "size": "s"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-shade-avif",
-        "label": "Webcam cover",
-        "description": "The cover physically controls the camera’s view, so you always know whether it’s active. At just 0.8 mm thick, it allows even very thin laptops to close without a gap. The black finish keeps it discreet on the laptop bezel.",
-        "media": {
-          "src": "./memory/safer/safer_shade.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-soap-3-avif",
-        "label": "safer home",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_soap_3.avif"
-        }
-      },
-      {
-        "id": "safer-soap-dish-3-avif",
-        "label": "soap dish",
-        "description": "Lightweight reusable aluminum case for a soap bar, with an internal sponge for drainage. Easy to carry and convenient to use at home. Spacious: 11.5 × 8 × 4.5 cm.",
-        "media": {
-          "src": "./memory/safer/safer_soap_dish_3.avif"
-        }
-      },
-      {
-        "id": "safer-soap-drawing-avif",
-        "label": "WIP — soap",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_soap_drawing.avif"
-        }
-      },
-      {
-        "id": "safer-soap-video-mp4",
-        "label": "43°12′18.6″ N, 5°31′08.4″ E",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_soap_video.mp4"
-        }
-      },
-      {
-        "id": "safer-soap-avif",
-        "label": "Soap",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_soap.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-speaker-avif",
-        "label": "safer home",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_speaker.avif"
-        }
-      },
-      {
-        "id": "safer-stand-1-avif",
-        "label": "safer home",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_stand_1.avif"
-        }
-      },
-      {
-        "id": "safer-stand-3-avif",
-        "label": "Incense holder",
-        "description": "An incense holder made from anodized aluminum. A dedicated slot holds the incense at a 25° angle so all ash stays on the holder.",
-        "media": {
-          "src": "./memory/safer/safer_stand_3.avif"
-        }
-      },
-      {
-        "id": "safer-theory-avif",
-        "label": "safer theory — patchouli",
-        "description": "Essential oils are extracted from plants through steam distillation. Patchouli requires a longer process — the leaves must be dried and aged before distillation.\n\nSteam passes through the plant material, absorbing aromatic compounds, then cools and condenses back into water. The essential oil separates on the surface and is collected.\n\nFrom around 500 kg of dried patchouli leaves, about 9 kg of essential oil is produced. Unlike many natural fragrance components, patchouli continues to develop over time, deepening its scent profile rather than fading.",
-        "media": {
-          "src": "./memory/safer/safer_theory.avif"
-        }
-      },
-      {
-        "id": "safer-travel-bag-avif",
-        "label": "cosmetic bag",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_travel_bag.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "safer-tumbler-1-avif",
-        "label": "Tumbler Monet",
-        "description": "Steel tumbler for coffee, tea, and other drinks. Double-wall steel helps retain temperature, while the inner food-grade layer prevents any metallic taste.",
-        "media": {
-          "src": "./memory/safer/safer_tumbler_1.avif"
-        }
-      },
-      {
-        "id": "safer-tumbler-video-mp4",
-        "label": "safer home",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/safer_tumbler_video.mp4"
-        }
-      },
-      {
-        "id": "sleep-mask-1-avif",
-        "label": "sleeping mask 2.0",
-        "description": "1 — Inner layer of soft memory foam adapts to facial contours for improved comfort 2 — Contoured shape prevents pressure on the eyes and ensures full blackout 3 — Outer layer made of Lycra — a breathable, lightweight material comfortable in both warm and cold conditions",
-        "media": {
-          "src": "./memory/safer/sleep_mask_1.avif"
-        }
-      },
-      {
-        "id": "sleep-mask-avif",
-        "label": "sleeping mask 2.0",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/sleep_mask.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "soap-dish-development-mp4",
-        "label": "soap dish",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/soap_dish_development.mp4"
-        }
-      },
-      {
-        "id": "stand-2-avif",
-        "label": "Incense holder",
-        "description": "Scents can bring you back to memories of home, a state of calm, or a specific moment in life — known as the Proust effect, where a smell (like madeleine cookies) can evoke vivid childhood memories.",
-        "media": {
-          "src": "./memory/safer/stand_2.avif"
-        }
-      },
-      {
-        "id": "stand-avif",
-        "label": "Incense holder",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/stand.avif"
-        },
-        "physical": true
-      },
-      {
-        "id": "toothbrush-avif",
-        "label": "toothbrush",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/Toothbrush.avif",
-          "size": "0.3"
-        },
-        "physical": true
-      },
-      {
-        "id": "hook-gif",
-        "label": "hook",
-        "description": "",
-        "media": {
-          "src": "./memory/safer/Hook.gif"
-        },
-        "physical": true
-      }
-    ],
-    "media": [
-      {
-        "src": "./memory/safer/Hook.gif"
-      },
-      {
-        "src": "./memory/safer/safer_pack.avif"
-      },
-      {
-        "src": "./memory/safer/safer_mask_1.avif"
-      }
-    ]
-  },
-  {
-    "slug": "school-gosh",
-    "title": "School Gosh",
-    "types": [
-      "strategy"
-    ],
-    "location": "Russia",
-    "year": 2020,
-    "moreLabel": "schoolgosh.com",
-    "moreUrl": "https://schoolgosh.com/",
-    "detailsText": "One of the biggest Russian school for stylists and designers created by [Gosha Kartsev](https://www.instagram.com/goshakartsev/)"
-  },
-  {
     "slug": "sensorium",
     "title": "Sensorium",
     "types": [
       "naming"
     ],
+    "hasCaseText": true,
     "client": "Sensorium",
-    "location": "Moscow",
-    "year": 2022
+    "location": "WW",
+    "year": 2019,
+    "detailsText": "VR social platform that revolutionizes digital communications through a sense of presence.",
+    "contentItems": [
+      {
+        "id": "gorplochad-7",
+        "label": "Its already started big",
+        "description": "At first, we were working on a name for an entertainment space that could adapt to the demands of performers—whether it be an opera theater or aquatic arena.",
+        "media": {
+          "src": "./memory/Sensorium/sensorium-venue.jpeg"
+        }
+      },
+      {
+        "id": "metaverse",
+        "label": "And got even bigger",
+        "description": "During the construction, it was decided to go beyond one geographical location and extend the space to exist universally— thus, it appeared in the Metaverse.",
+        "media": {
+          "src": "./memory/Sensorium/sensorium-metaverse.jpeg"
+        }
+      },
+      {
+        "id": "sensorium",
+        "label": "Senses atrium",
+        "description": "Physical and digital spaces share a common thread that binds them together—sensual experience we encounter within them. To capture the essence of experience, we aimed to embody the sensory dimension within the name itself. That’s how Sensorium appeared, a fusion of atrium and senses, merging the physical and digital realms into one space.",
+        "block": {
+          "kind": "diagram",
+          "width": 336,
+          "height": 234,
+          "elements": [
+            {
+              "kind": "image",
+              "x": 0,
+              "y": 0,
+              "w": 140,
+              "h": 127,
+              "label": "The five senses",
+              "src": "./memory/Sensorium/sensorium-senses.png"
+            },
+            {
+              "kind": "image",
+              "x": 192,
+              "y": 8,
+              "w": 137,
+              "h": 118,
+              "label": "Atrium of a Roman house",
+              "src": "./memory/Sensorium/sensorium-atrium.png"
+            },
+            {
+              "kind": "text",
+              "x": 71.5,
+              "y": 150,
+              "text": "SENSES",
+              "fontSize": 12.25
+            },
+            {
+              "kind": "text",
+              "x": 262,
+              "y": 150,
+              "text": "ATRIUM",
+              "fontSize": 12.25
+            },
+            {
+              "kind": "muted",
+              "x": 71.5,
+              "y": 168,
+              "text": "Experience",
+              "fontSize": 12.25
+            },
+            {
+              "kind": "muted",
+              "x": 262,
+              "y": 168,
+              "text": "Space",
+              "fontSize": 12.25
+            },
+            {
+              "kind": "path",
+              "path": "M71.5 179 V194 H262 V179 M166.75 194 V210 M163.75 206.5 L166.75 210 L169.75 206.5"
+            },
+            {
+              "kind": "text",
+              "x": 166.75,
+              "y": 226.5,
+              "text": "SENSORIUM",
+              "fontSize": 12.25
+            }
+          ]
+        }
+      },
+      {
+        "id": "across-cultures",
+        "label": "120+ countries",
+        "description": "Sensorium has been registered in over 120 countries, and owing to its Greco-Latin roots, it maintains universal understanding across diverse languages and cultures.",
+        "media": {
+          "src": "./memory/Sensorium/sensorium-registrations.png"
+        }
+      },
+      {
+        "id": "sensorium-galaxy-png",
+        "label": "Sensorium Galaxy",
+        "description": "VR social platform that revolutionizes digital communications through a sense of presence.",
+        "media": {
+          "src": "./memory/Sensorium/sensorium-galaxy.png"
+        }
+      },
+      {
+        "id": "sensorium-galaxy-website-png",
+        "label": "Sensorium Galaxy website",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Sensorium/sensorium-galaxy-website.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "sensoriumgalaxy.com",
+            "href": "https://sensoriumgalaxy.com/"
+          }
+        ]
+      },
+      {
+        "id": "sensorium-building-jpg",
+        "label": "Sensorium venue",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Sensorium/sensorium-building.jpg"
+        }
+      },
+      {
+        "id": "sensorium-building-article-png",
+        "label": "Forbes",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Sensorium/sensorium-building-article.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Forbes",
+            "href": "https://www.forbes.ru/milliardery/389707-milliarder-prohorov-privezet-v-moskvu-vechnoe-leto-i-otkroet-virtualnyy-klub"
+          }
+        ]
+      },
+      {
+        "id": "sensorium-moskvich-png",
+        "label": "Москвич Mag",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Sensorium/sensorium-moskvich.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Москвич Mag",
+            "href": "https://moskvichmag.ru/gorod/vot-takoj-kinokontsertnyj-zal-pod-prozrachnym-kupolom-poyavitsya-v-moskva-siti-cherez-god/"
+          }
+        ]
+      },
+      {
+        "id": "sensorium-leap-png",
+        "label": "PR Newswire",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Sensorium/sensorium-leap.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "PR Newswire",
+            "href": "https://www.prnewswire.co.uk/news-releases/sensorium-to-lead-conversation-on-ai-virtual-beings-at-leap-2023-301734949.html"
+          }
+        ]
+      },
+      {
+        "id": "sensorium-review-png",
+        "label": "Publish0x",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Sensorium/sensorium-review.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Publish0x",
+            "href": "https://www.publish0x.com/the-blockchain-gamer/sensorium-galaxy-metaverse-review-senso-token-triple-aaa-dig-xmyjqvl?"
+          }
+        ]
+      },
+      {
+        "id": "sensorium-galaxy-steam-png",
+        "label": "Steam",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Sensorium/sensorium-galaxy-steam.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Steam",
+            "href": "https://store.steampowered.com/app/1803610/Sensorium_Galaxy/"
+          }
+        ]
+      }
+    ],
+    "media": [],
+    "deepOverviewTitles": true
+  },
+  {
+    "slug": "spark",
+    "title": "Spark",
+    "types": [
+      "naming"
+    ],
+    "about": "Multimedia streaming service",
+    "hasCaseText": true,
+    "location": "MENA",
+    "year": 2024,
+    "moreLabel": "LINK",
+    "moreUrl": "https://vc.ru/services/967118-yango-nachal-testirovat-mediaservis-yango-spark-dlya-stran-blizhnego-vostoka-i-severnoi-afriki",
+    "detailsText": "Working on the name for Yango’s multimedia streaming platform upcoming in the MENA region, we sought an image that would resonate respectfully with the Muslim audience and introduce the product in a fresh and engaging way.",
+    "contentItems": [
+      {
+        "id": "spark",
+        "label": "A little spark started it all",
+        "description": "_This time we got a Spark which started it all._  Spark is the initial phase of curiosity, the leading interest driving the search for something new.  It's a flash before the curtains rise on a new show.  It’s the first stage for uncovering the sparkling stars, encouraging them to shine on the screen.",
+        "media": {
+          "src": "./memory/Spark/spark-sketch.svg",
+          "size": "0.82"
+        }
+      },
+      {
+        "id": "star-and-crescent",
+        "label": "Rooted in the culture",
+        "description": "Drawing inspiration from the Muslim symbols, a star and a crescent, Spark gently refers to the local culture of the MENA region.",
+        "media": {
+          "src": "./memory/Spark/star-and-crescent.jpg"
+        }
+      },
+      {
+        "id": "name-evaluation",
+        "label": "Resonates with the community",
+        "description": "Qualitative indicators in name evaluation demonstrated that Spark resonates with the local community, giving the respondents an energetic sense of ignition and promising an exhilarating experience.",
+        "block": {
+          "kind": "diagram",
+          "width": 320,
+          "height": 80,
+          "elements": [
+            {
+              "kind": "text",
+              "x": 149,
+              "y": 15,
+              "text": "SPARK",
+              "fontSize": 13
+            },
+            {
+              "kind": "path",
+              "path": "M149 24 V53 M28 53 V41 H270 V53"
+            },
+            {
+              "kind": "text",
+              "x": 28,
+              "y": 71.5,
+              "text": "ENERGY",
+              "fontSize": 13
+            },
+            {
+              "kind": "text",
+              "x": 149,
+              "y": 71.5,
+              "text": "IGNITION",
+              "fontSize": 13
+            },
+            {
+              "kind": "text",
+              "x": 270,
+              "y": 71.5,
+              "text": "EXCITEMENT",
+              "fontSize": 13
+            }
+          ]
+        }
+      },
+      {
+        "id": "spark-the-show",
+        "label": "Spark → The Show",
+        "size": "1.5",
+        "description": "",
+        "block": {
+          "kind": "diagram",
+          "width": 440,
+          "height": 175,
+          "elements": [
+            {
+              "kind": "image",
+              "x": 0,
+              "y": 0,
+              "w": 440,
+              "h": 135,
+              "label": "Closed and open curtains",
+              "src": "./memory/Spark/spark-curtains-sketch.svg"
+            },
+            {
+              "kind": "text",
+              "x": 105,
+              "y": 160,
+              "text": "SPARK"
+            },
+            {
+              "kind": "text",
+              "x": 332,
+              "y": 160,
+              "text": "THE SHOW"
+            }
+          ]
+        },
+        "hideCaption": true
+      },
+      {
+        "id": "star-and-crescent-spark",
+        "label": "Star & crescent → Spark",
+        "description": "",
+        "block": {
+          "kind": "diagram",
+          "width": 420,
+          "height": 160,
+          "elements": [
+            {
+              "kind": "image",
+              "x": 0,
+              "y": 0,
+              "w": 420,
+              "h": 125,
+              "label": "Star and crescent turning into a spark",
+              "src": "./memory/Spark/spark-crescent-sketch.svg"
+            },
+            {
+              "kind": "text",
+              "x": 88,
+              "y": 149,
+              "text": "STAR & CRESCENT"
+            },
+            {
+              "kind": "text",
+              "x": 351,
+              "y": 149,
+              "text": "SPARK"
+            }
+          ]
+        },
+        "hideCaption": true
+      },
+      {
+        "id": "yango-spark-platform-png",
+        "label": "Yango Spark platform",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Spark/yango-spark-platform.png"
+        }
+      },
+      {
+        "id": "yango-spark-logo-png",
+        "label": "Yango Spark",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Spark/yango-spark-logo.png"
+        }
+      },
+      {
+        "id": "spark-vc-ru",
+        "label": "Yango Spark on vc.ru",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Spark/spark-vc.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "vc.ru",
+            "href": "https://vc.ru/services/967118-yango-nachal-testirovat-mediaservis-yango-spark-dlya-stran-blizhnego-vostoka-i-severnoi-afriki"
+          }
+        ]
+      },
+      {
+        "id": "spark-press-png",
+        "label": "Spark press coverage",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Spark/spark-press.png"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "Russian Business",
+            "href": "https://rb.ru/news/yango-spark/"
+          }
+        ]
+      },
+      {
+        "id": "spark-dreamworks-jpeg",
+        "label": "DreamWorks Pictures",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-dreamworks.jpeg"
+        }
+      },
+      {
+        "id": "spark-walt-disney-jpeg",
+        "label": "Walt Disney Pictures",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-walt-disney.jpeg"
+        }
+      },
+      {
+        "id": "spark-paramount-jpeg",
+        "label": "Paramount Pictures",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-paramount.jpeg"
+        }
+      },
+      {
+        "id": "spark-arabs-got-talent-jpeg",
+        "label": "Arabs Got Talent",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-arabs-got-talent.jpeg"
+        }
+      },
+      {
+        "id": "spark-star-academy-jpeg",
+        "label": "Star Academy Arabia",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-star-academy.jpeg"
+        }
+      },
+      {
+        "id": "spark-crescent-flag-jpeg",
+        "label": "Kingdom of Egypt (1922–1953)",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-crescent-flag.jpeg"
+        }
+      },
+      {
+        "id": "spark-tile-jpeg",
+        "label": "Eight-pointed Star",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-tile.jpeg"
+        }
+      },
+      {
+        "id": "spark-geometric-pattern-jpeg",
+        "label": "Zellij, Morocco",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-geometric-pattern.jpeg"
+        }
+      },
+      {
+        "id": "spark-crescent-finial-jpeg",
+        "label": "Ottoman Crescent and Star",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-crescent-finial.jpeg"
+        }
+      },
+      {
+        "id": "spark-crescent-dome-jpeg",
+        "label": "Crescent on a dome",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-crescent-dome.jpeg"
+        }
+      },
+      {
+        "id": "spark-red-stamp-jpeg",
+        "label": "Stamp with a crescent and star",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-red-stamp.jpeg"
+        }
+      },
+      {
+        "id": "spark-postage-stamp-jpeg",
+        "label": "Postage stamp",
+        "description": "",
+        "media": {
+          "src": "./memory/Spark/spark-postage-stamp.jpeg"
+        }
+      }
+    ],
+    "media": [],
+    "deepOverviewTitles": true
   },
   {
     "slug": "starling-and-cuttlefish",
@@ -3320,12 +3287,293 @@ export const projectsFromMemory = Object.freeze([
       "naming",
       "identity"
     ],
-    "client": "Starling & Cuttlefish",
-    "location": "Netherlands",
-    "year": 2023,
+    "about": "Consulting agency",
+    "hasCaseText": true,
+    "location": "Netherlands, Spain",
+    "year": "2023-2024",
     "moreLabel": "link",
     "moreUrl": "https://www.starlingcuttlefish.com/",
-    "detailsText": "S&C help businesses become lean  as starlings & nimble as cuttlefish"
+    "contentItems": [
+      {
+        "id": "murmuration",
+        "label": "Murmuration",
+        "description": "When gathered in large numbers, starlings create a 'murmuration'—a mysterious collective phenomenon where massive flocks of birds move as one.",
+        "media": {
+          "src": "./memory/Starling & Cuttlefish/starling-murmuration.mp4",
+          "size": "s"
+        },
+        "attachments": [
+          {
+            "kind": "audio",
+            "label": "Common starling",
+            "src": "./memory/Starling & Cuttlefish/common-starling.m4a"
+          }
+        ]
+      },
+      {
+        "id": "cuttlefish-mp4",
+        "label": "Cuttlefish",
+        "description": "Cuttlefish are among the rare creatures capable of altering their protein compositions, expediting individual-level evolution.",
+        "media": {
+          "src": "./memory/Starling & Cuttlefish/cuttlefish.mp4",
+          "size": "s"
+        }
+      },
+      {
+        "id": "starling-cuttlefish",
+        "label": "Classic corporation naming with a twist",
+        "description": "Ernst & Young, Saatchi & Saatchi, Pricewaterhouse Coopers — Starling & Cuttlefish align with these classic corporations while maintaining their playful and vivid character.\n\nTogether, Starling&Cuttlefish serve as a good example of both effective self-organization and adaptability—exact qualities every company yearns for.",
+        "block": {
+          "kind": "diagram",
+          "width": 1490,
+          "height": 785,
+          "elements": [
+            {
+              "kind": "image",
+              "x": 30,
+              "y": 300,
+              "w": 266,
+              "h": 269,
+              "label": "Ernst & Young",
+              "src": "./memory/Starling & Cuttlefish/ey.webp"
+            },
+            {
+              "kind": "caption",
+              "x": 25,
+              "y": 625,
+              "text": "Ernst & Young",
+              "fontSize": 36
+            },
+            {
+              "kind": "image",
+              "x": 535,
+              "y": 17,
+              "w": 420,
+              "h": 319,
+              "label": "Pricewaterhouse Coopers",
+              "src": "./memory/Starling & Cuttlefish/pwc.webp"
+            },
+            {
+              "kind": "caption",
+              "x": 535,
+              "y": 391,
+              "text": "Pricewaterhouse Coopers",
+              "fontSize": 36
+            },
+            {
+              "kind": "image",
+              "x": 687,
+              "y": 590,
+              "w": 778,
+              "h": 96,
+              "label": "Saatchi & Saatchi",
+              "src": "./memory/Starling & Cuttlefish/saatchi-and-saatchi.svg"
+            },
+            {
+              "kind": "caption",
+              "x": 687,
+              "y": 749,
+              "text": "Saatchi & Saatchi",
+              "fontSize": 36
+            }
+          ]
+        }
+      },
+      {
+        "id": "brand-statement",
+        "label": "S&C help businesses become lean as starlings & nimble as cuttlefish",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Starling & Cuttlefish/starling-brand-statement.webp"
+        }
+      },
+      {
+        "id": "self-organization",
+        "label": "Self-organization — Individuals → Collective motion",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Starling & Cuttlefish/collective-motion.png",
+          "role": "diagram"
+        }
+      },
+      {
+        "id": "organizational-character",
+        "label": "Organizational character",
+        "description": "",
+        "block": {
+          "kind": "diagram",
+          "width": 470,
+          "height": 202,
+          "elements": [
+            {
+              "kind": "text",
+              "x": 100,
+              "y": 24,
+              "text": "STARLING",
+              "fontSize": 18
+            },
+            {
+              "kind": "text",
+              "x": 235,
+              "y": 24,
+              "text": "&",
+              "fontSize": 18
+            },
+            {
+              "kind": "text",
+              "x": 370,
+              "y": 24,
+              "text": "CUTTLEFISH",
+              "fontSize": 18
+            },
+            {
+              "kind": "arrow",
+              "path": "M100 36 V65"
+            },
+            {
+              "kind": "arrow",
+              "path": "M370 36 V65"
+            },
+            {
+              "kind": "text",
+              "x": 100,
+              "y": 89,
+              "text": "Self-organization",
+              "fontSize": 14
+            },
+            {
+              "kind": "text",
+              "x": 370,
+              "y": 89,
+              "text": "Adaptability",
+              "fontSize": 14
+            },
+            {
+              "kind": "path",
+              "path": "M100 103 V133 H370 V103"
+            },
+            {
+              "kind": "arrow",
+              "path": "M235 133 V160"
+            },
+            {
+              "kind": "text",
+              "x": 235,
+              "y": 190,
+              "text": "ORGANIZATIONAL CHARACTER",
+              "fontSize": 18
+            }
+          ]
+        },
+        "hideCaption": true
+      },
+      {
+        "id": "identity-and-web",
+        "label": "Identity and web",
+        "size": "1.45",
+        "description": "Made with Stas Polyakov and Arsen Mollakaev",
+        "block": {
+          "kind": "diagram",
+          "width": 520,
+          "height": 370,
+          "elements": [
+            {
+              "kind": "image",
+              "x": 143,
+              "y": 125,
+              "w": 234,
+              "h": 78,
+              "label": "Starling & Cuttlefish",
+              "src": "./memory/Starling & Cuttlefish/starling-cuttlefish.svg"
+            },
+            {
+              "kind": "image",
+              "x": 6,
+              "y": 102,
+              "w": 86,
+              "h": 80,
+              "label": "Yellow starling",
+              "src": "./memory/Starling & Cuttlefish/identity-starling.svg"
+            },
+            {
+              "kind": "image",
+              "x": 285,
+              "y": 4,
+              "w": 86,
+              "h": 80,
+              "label": "Green illustration",
+              "src": "./memory/Starling & Cuttlefish/identity-green.svg"
+            },
+            {
+              "kind": "image",
+              "x": 428,
+              "y": 154,
+              "w": 86,
+              "h": 80,
+              "label": "Blue cuttlefish",
+              "src": "./memory/Starling & Cuttlefish/identity-blue.svg"
+            },
+            {
+              "kind": "image",
+              "x": 373,
+              "y": 285,
+              "w": 86,
+              "h": 80,
+              "label": "Purple starling",
+              "src": "./memory/Starling & Cuttlefish/identity-purple.svg"
+            },
+            {
+              "kind": "image",
+              "x": 217,
+              "y": 270,
+              "w": 86,
+              "h": 80,
+              "label": "Orange cuttlefish",
+              "src": "./memory/Starling & Cuttlefish/identity-orange.svg"
+            },
+            {
+              "kind": "image",
+              "x": 61,
+              "y": 255,
+              "w": 86,
+              "h": 80,
+              "label": "Pink illustration",
+              "src": "./memory/Starling & Cuttlefish/identity-pink.svg"
+            }
+          ]
+        }
+      },
+      {
+        "id": "starling-identity-png",
+        "label": "Starling & Cuttlefish identity",
+        "description": "",
+        "media": {
+          "src": "./memory/Starling & Cuttlefish/starling-identity.png"
+        }
+      },
+      {
+        "id": "starlingcuttlefish-mp4",
+        "label": "starlingcuttlefish.com",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/Starling & Cuttlefish/starlingcuttlefish.mp4"
+        },
+        "attachments": [
+          {
+            "kind": "link",
+            "label": "starlingcuttlefish.com",
+            "href": "https://www.starlingcuttlefish.com/"
+          }
+        ]
+      }
+    ],
+    "media": [],
+    "deepOverviewTitles": true,
+    "deepEntryFocusSlug": "content:starling-and-cuttlefish:brand-statement",
+    "detailsText": "FKA Scrum.ru, once a product-driven company with categorical naming, aimed to reveal its authentic character and searched for a name that truly reflected who they are. For this project we turned to animal kingdom."
   },
   {
     "slug": "tododo",
@@ -3333,49 +3581,182 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "naming"
     ],
+    "about": "A children's tasker",
+    "hasCaseText": true,
+    "client": "[MTS](https://mts.ru/)",
     "location": "CIS",
     "year": 2024,
-    "detailsText": "A to-do list that parents create for their child, inspired by a hint of Bach"
-  },
-  {
-    "slug": "toola-digital",
-    "title": "Toola Digital",
-    "types": [
-      "naming"
+    "moreLabel": "LINK",
+    "moreUrl": "https://www.rustore.ru/catalog/app/online.tododo.app",
+    "detailsText": "A children’s app by MTS designed to turn everyday routines — chores, homework, small responsibilities — into a system of play. With the help of a gum-like character, parents can motivate, while kids collect rewards and save up for things they actually want: from pizza to headphones.",
+    "contentItems": [
+      {
+        "id": "app",
+        "label": "Tasker for kids",
+        "description": "A children’s app by MTS designed to turn everyday routines — chores, homework, small responsibilities — into a system of play. With the help of a gum-like character, parents can motivate, while kids collect rewards and save up for things they actually want: from pizza to headphones.",
+        "media": {
+          "src": "./memory/tododo/tododo-graffiti.gif"
+        }
+      },
+      {
+        "id": "bach",
+        "label": "to-do-do-dooooo",
+        "description": "We wanted for the name to sound less like a task manager and more like a moment of anticipation: TODODO comes from the familiar sound pattern — a stretched, playful “to-do-dooo\": as a signal that something is about to happen.",
+        "media": {
+          "src": "./memory/tododo/Bach-GettyImages-919644932.jpg"
+        }
+      },
+      {
+        "id": "participation-not-instruction",
+        "label": "Participation, not instruction",
+        "description": "The repetition makes it easy to remember and easy to mimic. It invites participation rather than instruction. Instead of telling a child what to do, the name sets the tone for how it feels — light, rhythmic, easy todododo.",
+        "block": {
+          "kind": "diagram",
+          "width": 395,
+          "height": 148,
+          "elements": [
+            {
+              "kind": "text",
+              "x": 60,
+              "y": 81,
+              "text": "TO-DO"
+            },
+            {
+              "kind": "arrow",
+              "path": "M119 77 H162"
+            },
+            {
+              "kind": "image",
+              "x": 178,
+              "y": 0,
+              "w": 209,
+              "h": 102,
+              "label": "Handwritten To Do Doooo!",
+              "src": "./memory/tododo/tododo-handwriting.svg"
+            },
+            {
+              "kind": "muted",
+              "x": 60,
+              "y": 129,
+              "text": "TASK"
+            },
+            {
+              "kind": "muted",
+              "x": 276,
+              "y": 129,
+              "text": "ANTICIPATION"
+            }
+          ]
+        }
+      },
+      {
+        "id": "musical-motif",
+        "label": "No notes, just to do’s",
+        "description": "",
+        "block": {
+          "kind": "music-staff",
+          "notes": [
+            {
+              "label": "TO",
+              "line": 2
+            },
+            {
+              "label": "DO",
+              "line": 3
+            },
+            {
+              "label": "DO",
+              "line": 4
+            }
+          ]
+        }
+      },
+      {
+        "id": "tododo-rhythm",
+        "label": "TO DO DO",
+        "description": "",
+        "block": {
+          "kind": "diagram",
+          "width": 445,
+          "height": 95,
+          "elements": [
+            {
+              "kind": "path",
+              "path": "M8 28 H59 M113 28 H164 M217 28 H437"
+            },
+            {
+              "kind": "text",
+              "x": 33,
+              "y": 68,
+              "text": "TO"
+            },
+            {
+              "kind": "text",
+              "x": 139,
+              "y": 68,
+              "text": "DO"
+            },
+            {
+              "kind": "text",
+              "x": 327,
+              "y": 68,
+              "text": "DO"
+            }
+          ]
+        },
+        "hideCaption": true
+      },
+      {
+        "id": "tododo-app-webp",
+        "label": "tododo",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/tododo/tododo-app.webp"
+        }
+      },
+      {
+        "id": "who-is-tododo-jpeg",
+        "label": "Who’s Tododo?",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/tododo/who-is-tododo.jpeg"
+        }
+      },
+      {
+        "id": "tododo-jack-in-the-box-jpeg",
+        "label": "Jack-in-the-box",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/tododo/tododo-jack-in-the-box.jpeg"
+        }
+      },
+      {
+        "id": "tododo-reward-chart-jpeg",
+        "label": "Reward chart",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/tododo/tododo-reward-chart.jpeg"
+        }
+      }
     ],
-    "location": "Tula",
-    "year": 2022
+    "media": [],
+    "deepOverviewTitles": true
   },
   {
-    "slug": "touch-bank",
-    "title": "Touch Bank",
-    "types": [
-      "naming"
-    ],
-    "client": "Touch Bank",
-    "location": "Moscow",
-    "year": 2020
-  },
-  {
-    "slug": "uniko",
-    "title": "Uniko",
-    "types": [
-      "naming"
-    ],
-    "client": "Uniko",
-    "location": "New York",
-    "year": 2022
-  },
-  {
-    "slug": "vk",
-    "title": "VK",
+    "slug": "vk-backpack",
+    "title": "VK Backpack",
     "types": [
       "physical"
     ],
+    "hasCaseText": true,
     "client": "VK",
     "location": "Russia",
     "year": 2025,
-    "introText": "Phone bag with a unique strap for attaching anything you might need, and a special pouch for headphones or other small essentials — designed specifically for VK employees.\n\nPuffer backpack with a roll-top closure, made from water-repellent fabric, designed specifically as a gift for VK employees.",
+    "introText": "Puffer backpack. Soft, caring, reliable. Company pattern on the front panel, roll-top closure protects from moisture, water-repellent fabric, soft ergonomic back panel for comfortable carrying with ease — specifically designed as a gift for VK employees.",
     "contentItems": [
       {
         "id": "pattern-avif",
@@ -3426,6 +3807,105 @@ export const projectsFromMemory = Object.freeze([
           "src": "./memory/VK/vk_backpack_4.avif"
         }
       },
+      {
+        "id": "vk-photo-7-avif",
+        "label": "VK PHOTO 7.AVIF",
+        "description": "",
+        "media": {
+          "src": "./memory/VK/vk_photo_7.avif"
+        }
+      },
+      {
+        "id": "vk-photo-12-avif",
+        "label": "VK PHOTO 12.AVIF",
+        "description": "",
+        "media": {
+          "src": "./memory/VK/vk_photo_12.avif"
+        }
+      },
+      {
+        "id": "vk-process-2-mp4",
+        "label": "Production",
+        "description": "",
+        "media": {
+          "src": "./memory/VK/vk_process_2.mp4"
+        }
+      },
+      {
+        "id": "vk-process-4-mp4",
+        "label": "Production",
+        "description": "",
+        "media": {
+          "src": "./memory/VK/vk_process_4.mp4"
+        }
+      },
+      {
+        "id": "vk-process-5-mp4",
+        "label": "Production pattern",
+        "description": "",
+        "media": {
+          "src": "./memory/VK/vk_process_5.mp4"
+        }
+      },
+      {
+        "id": "vk-process-6-mp4",
+        "label": "Production",
+        "description": "",
+        "media": {
+          "src": "./memory/VK/vk_process_6.mp4"
+        }
+      },
+      {
+        "id": "vk-process-8-avif",
+        "label": "Production",
+        "description": "",
+        "media": {
+          "src": "./memory/VK/vk_process_8.avif"
+        }
+      },
+      {
+        "id": "vk-process-12-avif",
+        "label": "WIP",
+        "description": "",
+        "media": {
+          "src": "./memory/VK/vk_process_12.avif"
+        }
+      },
+      {
+        "id": "vk-process-13-avif",
+        "label": "Production",
+        "description": "",
+        "media": {
+          "src": "./memory/VK/vk_process_13.avif"
+        }
+      },
+      {
+        "id": "vk-rocess-14-avif",
+        "label": "Production",
+        "description": "",
+        "media": {
+          "src": "./memory/VK/vk_rocess_14.avif"
+        }
+      }
+    ],
+    "media": [
+      {
+        "src": "./memory/VK/vk_backpack_1.avif"
+      }
+    ]
+  },
+  {
+    "slug": "vk-phone-bag",
+    "title": "VK Phone Bag",
+    "types": [
+      "physical"
+    ],
+    "hasCaseText": true,
+    "client": "VK",
+    "location": "Russia",
+    "year": 2025,
+    "introText": "Work breaks down into small things. Phone, keys, badge, cable, headphones — instead of searching, we put everything in one bag, so what you need is always under the belt. Bag for VK employees",
+    "contentItems": [
       {
         "id": "vk-phone-bag-1-avif",
         "label": "Phone bag system",
@@ -3494,27 +3974,11 @@ export const projectsFromMemory = Object.freeze([
         }
       },
       {
-        "id": "vk-photo-7-avif",
-        "label": "VK PHOTO 7.AVIF",
-        "description": "",
-        "media": {
-          "src": "./memory/VK/vk_photo_7.avif"
-        }
-      },
-      {
         "id": "vk-photo-8-avif",
         "label": "VK PHOTO 8.AVIF",
         "description": "",
         "media": {
           "src": "./memory/VK/vk_photo_8.avif"
-        }
-      },
-      {
-        "id": "vk-photo-12-avif",
-        "label": "VK PHOTO 12.AVIF",
-        "description": "",
-        "media": {
-          "src": "./memory/VK/vk_photo_12.avif"
         }
       },
       {
@@ -3534,14 +3998,6 @@ export const projectsFromMemory = Object.freeze([
         }
       },
       {
-        "id": "vk-process-2-mp4",
-        "label": "Production",
-        "description": "",
-        "media": {
-          "src": "./memory/VK/vk_process_2.mp4"
-        }
-      },
-      {
         "id": "vk-process-3-mp4",
         "label": "Production",
         "description": "",
@@ -3550,43 +4006,11 @@ export const projectsFromMemory = Object.freeze([
         }
       },
       {
-        "id": "vk-process-4-mp4",
-        "label": "Production",
-        "description": "",
-        "media": {
-          "src": "./memory/VK/vk_process_4.mp4"
-        }
-      },
-      {
-        "id": "vk-process-5-mp4",
-        "label": "Production pattern",
-        "description": "",
-        "media": {
-          "src": "./memory/VK/vk_process_5.mp4"
-        }
-      },
-      {
-        "id": "vk-process-6-mp4",
-        "label": "Production",
-        "description": "",
-        "media": {
-          "src": "./memory/VK/vk_process_6.mp4"
-        }
-      },
-      {
         "id": "vk-process-7-avif",
         "label": "Pre-production sample",
         "description": "",
         "media": {
           "src": "./memory/VK/vk_process_7.avif"
-        }
-      },
-      {
-        "id": "vk-process-8-avif",
-        "label": "Production",
-        "description": "",
-        "media": {
-          "src": "./memory/VK/vk_process_8.avif"
         }
       },
       {
@@ -3614,27 +4038,11 @@ export const projectsFromMemory = Object.freeze([
         }
       },
       {
-        "id": "vk-process-12-avif",
-        "label": "WIP",
-        "description": "",
-        "media": {
-          "src": "./memory/VK/vk_process_12.avif"
-        }
-      },
-      {
         "id": "vk-process-13-avif",
         "label": "Production",
         "description": "",
         "media": {
           "src": "./memory/VK/vk_process_13.avif"
-        }
-      },
-      {
-        "id": "vk-rocess-14-avif",
-        "label": "Production",
-        "description": "",
-        "media": {
-          "src": "./memory/VK/vk_rocess_14.avif"
         }
       },
       {
@@ -3648,38 +4056,10 @@ export const projectsFromMemory = Object.freeze([
     ],
     "media": [
       {
-        "src": "./memory/VK/vk_backpack_1.avif"
+        "src": "./memory/VK/vk_phone_bag.avif",
+        "size": "s"
       }
     ]
-  },
-  {
-    "slug": "voice",
-    "title": "Voice",
-    "types": [
-      "strategy"
-    ],
-    "year": 2020,
-    "detailsText": "Educational courses for creative professionals"
-  },
-  {
-    "slug": "wesker",
-    "title": "Wesker",
-    "types": [
-      "naming"
-    ],
-    "client": "Wesker",
-    "location": "New York",
-    "year": 2023
-  },
-  {
-    "slug": "yandex-fintech",
-    "title": "Yandex Fintech",
-    "types": [
-      "strategy"
-    ],
-    "client": "Yandex",
-    "location": "Russia",
-    "year": 2023
   },
   {
     "slug": "yandex-split",
@@ -3687,10 +4067,41 @@ export const projectsFromMemory = Object.freeze([
     "types": [
       "naming"
     ],
+    "about": "BNPL-service",
+    "hasCaseText": true,
     "client": "Yandex",
     "location": "Russia",
     "year": 2023,
     "moreLabel": "split.yandex.ru",
-    "moreUrl": "http://split.yandex.ru/"
+    "moreUrl": "http://split.yandex.ru/",
+    "detailsText": "The Yandex BNPL financial service was looking for a name that would clearly convey the concept of dividing payments into parts.",
+    "contentItems": [
+      {
+        "id": "yandex-split",
+        "label": "Yandex Split",
+        "description": "The Yandex BNPL financial service was looking for a name that would clearly convey the concept of dividing payments into parts. The app aimed to distinguish itself from descriptive namings, embodying cultural meanings in its messages. We searched within metaphors for division, semantically related to money, but going beyond the purchasing experience.",
+        "block": {
+          "kind": "title"
+        }
+      },
+      {
+        "id": "banana-split-1-jpg",
+        "label": "Banana split",
+        "description": "A banana split you ordered to share, the split your friend knocked down in bowling, and the air split by the turned-on conditioner—the name resonates with a variety cultural references, alluding directly to the act of dividing something into sections.",
+        "media": {
+          "src": "./memory/Yandex Split/Banana_split_1.jpg"
+        }
+      },
+      {
+        "id": "screenshot-2024-11-11-at-14-33-16-png",
+        "label": "Egor Kreed’s Split music video",
+        "description": "Since developing in 2020, the name gave rise to the new term ‘splitting’, which has gone viral, one of the most famous Russian singer Egor Kreed made a song using term Split as a common noun – Split now and pay later",
+        "media": {
+          "src": "./memory/Yandex Split/Screenshot%202024-11-11%20at%2014.33.16.png"
+        }
+      }
+    ],
+    "media": [],
+    "deepOverviewTitles": true
   }
 ]);

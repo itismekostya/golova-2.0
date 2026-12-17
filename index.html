@@ -8,20 +8,46 @@
     />
     <title>Golova</title>
     <link rel="icon" href="./favicon.ico" sizes="any" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-    <link rel="stylesheet" href="./src/styles.css?v=20260501-webgl02" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./assets/vendor/three/three.module.js"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="./src/styles.css?v=20261217-case-zoom-2" />
   </head>
   <body>
+    <div id="fileProtocolWarning" class="file-protocol-warning" role="status" hidden>
+      This build must be opened through the local server:
+      <a href="http://127.0.0.1:4178/">127.0.0.1:4178</a>
+      or
+      <a href="http://192.168.0.27:4178/">192.168.0.27:4178</a>.
+    </div>
     <script>
       (() => {
-        const hasProjectQuery = new URLSearchParams(window.location.search).has("project");
+        const isFileProtocol = window.location.protocol === "file:";
+        if (isFileProtocol) {
+          document.documentElement.classList.add("is-file-protocol");
+          const showFileProtocolWarning = () => {
+            const warning = document.getElementById("fileProtocolWarning");
+            if (warning) {
+              warning.hidden = false;
+            }
+          };
+          if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", showFileProtocolWarning, { once: true });
+          } else {
+            showFileProtocolWarning();
+          }
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const hasProjectQuery = params.has("project");
         const hasLegacyProjectHash = typeof window.location.hash === "string" && window.location.hash.startsWith("#project/");
         if (hasProjectQuery || hasLegacyProjectHash) {
           document.body.classList.add("is-deep-mode");
           document.body.classList.add("is-project-route-loading");
-        } else {
-          document.body.classList.add("is-head-modal-open");
         }
       })();
     </script>
@@ -55,21 +81,18 @@
         <span id="headCanvasHost" class="head-canvas-host" aria-hidden="true"></span>
       </button>
 
-      <header class="top-bar">
+      <header class="top-bar" hidden>
         <div class="brand">
           <span class="brand-dot" aria-hidden="true"></span>
           <span class="brand-text">golova works</span>
         </div>
         <nav id="filters" class="filters" aria-label="Project type filters"></nav>
       </header>
-
-      <button id="collisionToggle" class="collision-toggle" type="button" aria-pressed="false" hidden>collision: off</button>
-
       <main id="stage" class="stage lod-far" aria-label="Interactive portfolio map">
         <div id="world" class="world"></div>
       </main>
     </div>
 
-    <script type="module" src="./src/main.js?v=20260501-webgl02"></script>
+    <script type="module" src="./src/main.js?v=20261217-case-zoom-2"></script>
   </body>
 </html>

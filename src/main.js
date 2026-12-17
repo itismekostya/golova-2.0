@@ -1,22 +1,76 @@
-import { projects } from "./projects.js";
-import { mediaManifestByName } from "./media-manifest.js";
+import { mediaManifestByFile } from "./media-manifest.js?v=20261217-case-zoom-2";
 import { mediaPreviewManifestBySrc } from "./media-preview-manifest.js";
-import { mediaProxyManifestBySrc } from "./media-proxy-manifest.js";
-import { createGraphWebglMediaRenderer } from "./graph-webgl-renderer.js";
+import { graphAtlasManifest as rawGraphAtlasManifest } from "./graph-atlas-manifest.js?v=20261217-case-zoom-2";
+import { createGraphWebglMediaRenderer } from "./graph-webgl-renderer.js?v=20261217-case-zoom-2";
+import { forEachNearbyPair } from "./spatial-pairs.js";
+import { createFileGraph, fileIdFromSource } from "./file-graph.js?v=20261127-standard-cards";
+import { createSceneSpatialIndex, packScene } from "./kernel/scene-spatial.js";
+import { graphMsdfFontData } from "../assets/fonts/graph-msdf/jetbrains-mono-msdf.js";
+import * as ThreeModule from "three";
+import { GLTFLoader } from "../assets/vendor/three/GLTFLoader.js";
 
 const stage = document.getElementById("stage");
 const world = document.getElementById("world");
 const filtersEl = document.getElementById("filters");
-const collisionToggleBtn = document.getElementById("collisionToggle");
 const deepProjectBackBtn = document.getElementById("deepProjectBack");
 const deepProjectInfoEl = document.getElementById("deepProjectInfo");
+const previewKernel = new URLSearchParams(window.location.search).get("kernel") === "next";
+const catalog = previewKernel
+  ? await import("./kernel/catalog.js").then(({ loadPublishedCatalog }) => loadPublishedCatalog())
+  : null;
+const projects = catalog
+  ? catalog.projects.map(({ overview, overviewContent }) => ({ ...overview, contentItems: overviewContent }))
+  : (await import("./projects.js?v=20261217-case-zoom-2")).projects;
+const fileGraph = createFileGraph(projects);
+const materializedCatalogCases = new Set();
+let catalogNavigationRevision = 0;
 const headWidgetEl = document.getElementById("headWidget");
 const headCanvasHostEl = document.getElementById("headCanvasHost");
 const headBackdropEl = document.getElementById("headBackdrop");
 const PROJECT_GRAPH_QUERY_KEY = "project";
 const PROJECT_GRAPH_HASH_PREFIX = "#project/";
 const urlParams = new URLSearchParams(window.location.search);
-const USE_WEBGL_GRAPH_MEDIA = urlParams.get("renderer") === "webgl";
+const DISABLE_SITE_MEDIA_CONTENT = false;
+const DISABLE_HEAD_WIDGET = false;
+const GRAPH_WEBGL_USE_ORIGINAL_DETAIL_SOURCES = true;
+const USE_CANVAS_GRAPH_TEXT_LAYER = false;
+const USE_WEBGL_GRAPH_TEXT_LAYER = true;
+let USE_WEBGL_GRAPH_MEDIA = !DISABLE_SITE_MEDIA_CONTENT;
+let graphMediaRendererKind = "webgl";
+const DISABLE_IOS_IMAGE_BITMAPS_FOR_WEBGL = true;
+const DISABLE_IOS_RUNTIME_PROJECT_URL_SYNC = false;
+const HEAD_RENDERER_MODE = (urlParams.get("head") || "").trim().toLowerCase();
+const HEAD_RENDERER_OFF_MODES = new Set(["off", "none", "disabled"]);
+const HEAD_RENDERER_STATIC_MODES = new Set(["static", "snapshot"]);
+const graphAtlasManifest = createRuntimeGraphAtlasManifest(rawGraphAtlasManifest, mediaPreviewManifestBySrc);
+
+if (DISABLE_SITE_MEDIA_CONTENT) {
+  document.documentElement.classList.add("is-media-content-disabled");
+}
+
+function isIosLikeDevice() {
+  if (typeof navigator === "undefined") {
+    return false;
+  }
+  return (
+    /iPad|iPhone|iPod/.test(navigator.platform || "") ||
+    ((navigator.platform || "").startsWith("Mac") && Number(navigator.maxTouchPoints) > 1) ||
+    /iPhone|iPad|iPod/.test(navigator.userAgent || "")
+  );
+}
+
+if (
+  DISABLE_IOS_IMAGE_BITMAPS_FOR_WEBGL &&
+  USE_WEBGL_GRAPH_MEDIA &&
+  isIosLikeDevice() &&
+  typeof window.createImageBitmap === "function"
+) {
+  try {
+    window.createImageBitmap = undefined;
+  } catch (_error) {
+    // Safari can keep the original function if the property is not writable.
+  }
+}
 
 const MIN_ZOOM = 0.35;
 const MAX_ZOOM = 1.6;
@@ -43,6 +97,7 @@ const OVERVIEW_CONTENT_ROOT_TARGET_RADIUS_RATIO = 0.54;
 const OVERVIEW_CONTENT_ROOT_COLLISION_BOOST_X = 1.12;
 const OVERVIEW_CONTENT_ROOT_COLLISION_BOOST_Y = 1.16;
 const PHYSICAL_ITEM_MEDIA_SCALE = 0.82;
+const PHYSICAL_ITEM_MEDIA_SCALE_MOBILE = 0.6;
 const PHYSICAL_ITEM_MEDIA_GAP_Y = 10;
 const PHYSICAL_FILTER_COLLISION_BOOST_FAR_X = 1.18;
 const PHYSICAL_FILTER_COLLISION_BOOST_FAR_Y = 1.24;
@@ -95,7 +150,11 @@ const PROJECT_DETAILS_TOP_GAP = PROJECT_DETAILS_TOP_OPTICAL_GAP;
 const PROJECT_DETAILS_UI_SCALE = 1;
 const PROJECT_DETAILS_MEDIA_GAP = UI_SPACE_HALF;
 const PROJECT_DETAILS_LAYOUT_FULL_ZOOM = 1.34;
-const PROJECT_DETAILS_MAX_WIDTH = 360;
+const PROJECT_DETAILS_MAX_WIDTH = 290;
+const OVERVIEW_TITLE = 0;
+const OVERVIEW_CARD = 1;
+const OVERVIEW_EDGE_PULL_MAX_ZOOM = MAX_ZOOM - 0.04;
+const DEEP_FOCUSED_NOTE_FADE = 0.04;
 const PROJECT_DETAILS_FADE_START_T = 0.92;
 const PROJECT_DETAILS_FADE_END_T = 0.985;
 const PROJECT_CLOSE_BOTTOM_MEDIA_GAP = 30;
@@ -110,18 +169,58 @@ const MOBILE_TITLE_REVEAL_START_FACTOR = 1.08;
 const MOBILE_TITLE_REVEAL_END_FACTOR = 1.22;
 const MOBILE_HIDDEN_TITLE_CENTER_BIAS_PX = 18;
 const MOBILE_EDGE_GESTURE_GUARD_PX = 15;
-const MOBILE_HOME_PULL_DEADZONE_PX = 140;
-const MOBILE_HOME_PULL_DEEP_BONUS_PX = 40;
-const MOBILE_HOME_PULL_STRENGTH = 0.032;
 const EMPTY_STEP_CENTER_PULL = 0.56;
 const MOBILE_EMPTY_STEP_T = 0.31;
 const GRAPH_DIRTY_FRAME_COUNT = 4;
 const GRAPH_INITIAL_DIRTY_FRAMES = 12;
+const GRAPH_WEBGL_DESKTOP_TRANSITION_HOLD_FRAMES = 4;
+const GRAPH_WEBGL_MOBILE_TRANSITION_HOLD_FRAMES = 18;
+const GRAPH_WEBGL_IOS_TRANSITION_HOLD_FRAMES = 32;
+const GRAPH_WEBGL_DESKTOP_TRANSITION_MAX_ITEMS = 360;
+const GRAPH_WEBGL_MOBILE_TRANSITION_MAX_ITEMS = 96;
+const GRAPH_WEBGL_IOS_TRANSITION_MAX_ITEMS = 64;
+const GRAPH_INTERACTIVE_SWITCH_COOLDOWN_MS = 520;
+const GRAPH_CAMERA_MOBILE_STEP_MS = 1000 / 60;
+// The original per-frame easing felt right on desktop at 120 Hz.
+// Use that pace at any refresh rate while keeping the phone's 60 Hz pace.
+const GRAPH_CAMERA_DESKTOP_STEP_MS = 1000 / 120;
+const GRAPH_CAMERA_MAX_FRAME_STEP = 4;
 const GRAPH_CAMERA_SETTLE_EPS = 0.012;
 const GRAPH_ZOOM_SETTLE_EPS = 0.00008;
 const GRAPH_FRAME_CAMERA_EPS = 0.018;
 const GRAPH_FRAME_ZOOM_EPS = 0.00016;
 const GRAPH_LAYOUT_ZOOM_EPS = 0.00028;
+const GRAPH_WEBGL_DESKTOP_DETAIL_TEXTURE_LIMIT = 1;
+const GRAPH_WEBGL_MOBILE_DETAIL_TEXTURE_LIMIT = 1;
+const GRAPH_WEBGL_IOS_DETAIL_TEXTURE_LIMIT = 1;
+const GRAPH_WEBGL_DESKTOP_DETAIL_TEXTURE_ARRAY_PAGE_LIMIT = 16;
+const GRAPH_WEBGL_MOBILE_DETAIL_TEXTURE_ARRAY_PAGE_LIMIT = 2;
+const GRAPH_WEBGL_IOS_DETAIL_TEXTURE_ARRAY_PAGE_LIMIT = 1;
+const GRAPH_WEBGL_DESKTOP_DETAIL_TEXTURE_KEEP_FRAMES = 60;
+const GRAPH_WEBGL_MOBILE_DETAIL_TEXTURE_KEEP_FRAMES = 45;
+const GRAPH_WEBGL_IOS_DETAIL_TEXTURE_KEEP_FRAMES = 30;
+const GRAPH_WEBGL_DESKTOP_DIRECT_TEXTURE_MAX_PARALLEL_LOADS = 1;
+const GRAPH_WEBGL_MOBILE_DIRECT_TEXTURE_MAX_PARALLEL_LOADS = 1;
+const GRAPH_WEBGL_DESKTOP_DETAIL_LOAD_SETTLE_FRAMES = 7;
+const GRAPH_WEBGL_DESKTOP_DETAIL_LOAD_PAN_EPS_PX = 10;
+const GRAPH_WEBGL_DESKTOP_DETAIL_LOAD_ZOOM_EPS = 0.012;
+const GRAPH_WEBGL_DESKTOP_PIXEL_RATIO_CAP = 1.5;
+const GRAPH_WEBGL_MOBILE_PIXEL_RATIO_CAP = 1.5;
+const GRAPH_WEBGL_DESKTOP_MAX_TEXTURE_LONG_EDGE = 2048;
+const GRAPH_WEBGL_MOBILE_MAX_TEXTURE_LONG_EDGE = 960;
+const GRAPH_WEBGL_IOS_MAX_TEXTURE_LONG_EDGE = 768;
+const GRAPH_WEBGL_DESKTOP_VIEW_PADDING_WORLD = 920;
+const GRAPH_WEBGL_MOBILE_VIEW_PADDING_WORLD = 420;
+const GRAPH_WEBGL_IOS_VIEW_PADDING_WORLD = 360;
+const GRAPH_WEBGL_DESKTOP_MAX_ITEMS = 10000;
+const GRAPH_WEBGL_MOBILE_MAX_ITEMS = 420;
+const GRAPH_WEBGL_IOS_MAX_ITEMS = 220;
+const GRAPH_WEBGL_DESKTOP_OVERVIEW_PROJECT_DETAIL_TEXTURE_LIMIT = 3;
+const GRAPH_WEBGL_DESKTOP_DETAIL_TEXTURE_MIN_SCREEN_PX = 520;
+const GRAPH_WEBGL_MOBILE_DETAIL_TEXTURE_MIN_SCREEN_PX = 190;
+const GRAPH_WEBGL_IOS_DETAIL_TEXTURE_MIN_SCREEN_PX = 210;
+const GRAPH_DOM_OVERLAY_DESKTOP_PADDING_PX = 900;
+const GRAPH_DOM_OVERLAY_MOBILE_PADDING_PX = 460;
 const CONTENT_DETAILS_TOP_GAP = UI_SPACE_UNIT;
 const CONTENT_CLUSTER_BASE_RADIUS = 132;
 const CONTENT_CLUSTER_RADIUS_STEP = 52;
@@ -131,6 +230,28 @@ const CONTENT_CLUSTER_SPREAD = 1;
 const CONTENT_MEDIA_NOTE_GAP = UI_SPACE_UNIT + UI_TEXT_TRIM_TOP;
 const CONTENT_MEDIA_NOTE_GAP_MIN_SCREEN = 10;
 const CONTENT_MEDIA_NOTE_WIDTH_FACTOR = 1;
+const CONTENT_MEDIA_NOTE_SDF_GAP = UI_SPACE_UNIT;
+const CONTENT_MEDIA_NOTE_LINE_HEIGHT = 18;
+const CONTENT_MEDIA_NOTE_SDF_WIDTH = 420;
+const CONTENT_MEDIA_NOTE_SDF_WIDTH_MOBILE = 340;
+const CONTENT_MEDIA_NOTE_FONT_SIZE = 12;
+const CONTENT_MEDIA_NOTE_FONT_WEIGHT = 300;
+const GRAPH_CAPTION_GLYPHS = new Set(graphMsdfFontData.chars.map((glyph) => glyph.char ?? String.fromCodePoint(glyph.id)));
+const OVERVIEW_HEADING_MIN_WIDTH = 192;
+const OVERVIEW_HEADING_MIN_HEIGHT = 54;
+const DESKTOP_OVERVIEW_HEADING_SCALE = 4 / 3;
+const OVERVIEW_WORDMARK_MIN_WIDTH = 144;
+const OVERVIEW_WORDMARK_MIN_HEIGHT = 40;
+const OVERVIEW_WORDMARK_FONT_SIZE = 27;
+// The graph's MSDF atlas uses the default outline of the variable font.
+const GRAPH_LABEL_ATLAS_FONT_WEIGHT = 400;
+const OVERVIEW_REFERENCES_MIN_WIDTH = 156;
+const DESKTOP_OVERVIEW_REFERENCES_MIN_WIDTH = 240;
+const MOBILE_VECTOR_LOGO_OVERVIEW_MIN_WIDTH = 74;
+const MOBILE_VECTOR_LOGO_MIN_CONTENT_SCALE = 0.78;
+const MOBILE_RASTER_LOGO_MIN_CONTENT_SCALE = 0.75;
+const MOBILE_OVERVIEW_MEDIA_MIN_WIDTH = 58;
+const MOBILE_OVERVIEW_RASTER_LOGO_MIN_WIDTH = 124;
 const OVERVIEW_ELASTIC_MIN_ZOOM_FLOOR = 0.32;
 const OVERVIEW_ELASTIC_MIN_ZOOM_SLACK = 0.03;
 const OVERVIEW_ELASTIC_MIN_ZOOM_TRIGGER_RANGE = 0.025;
@@ -144,6 +265,7 @@ const POINTER_TAP_SLOP_TOUCH = 10;
 const DETAILS_INTERACTION_VISIBILITY_THRESHOLD = 0.15;
 const DEEP_MODE_MIN_EDGE_EPS = 0.01;
 const DEEP_MODE_MAX_ZOOM = 1.95;
+const DEEP_MOBILE_OVERVIEW_MAX_ITEMS = 3;
 const MAX_CONTENT_RECURSION_DEPTH = 32;
 const CONTENT_PREWARM_DELAY_MS = 90;
 const MOBILE_DEEP_LAYOUT_PRIMARY_RADIAL_PASSES = 32;
@@ -161,14 +283,13 @@ const MOBILE_MEDIA_EVICTION_ROOT_MARGIN_PX = 520;
 const DESKTOP_MEDIA_HYDRATION_BATCH_SIZE = 18;
 const MOBILE_MEDIA_HYDRATION_BATCH_SIZE = 4;
 const DISABLE_ALL_VIDEO_MEDIA = false;
-const DISABLE_MOBILE_VIDEO_MEDIA = true;
-const HIDE_MOBILE_MOTION_MEDIA = true;
-const CLEANED_BLACK_MATTE_PROXY_CACHE_LIMIT = 30;
+const DISABLE_MOBILE_VIDEO_MEDIA = false;
+const HIDE_MOBILE_MOTION_MEDIA = false;
 const USE_CONTENT_MEDIA_PREVIEWS = true;
 const USE_MOBILE_BOUNDED_FULL_MEDIA = true;
-const USE_GRAPH_MEDIA_PROXIES = false;
-const HEAD_INTERACTIVE_ROTATION_ENABLED = false;
+const HEAD_INTERACTIVE_ROTATION_ENABLED = true;
 const DESKTOP_HEAD_MAX_PIXEL_RATIO = 2;
+const MOBILE_HEAD_MAX_PIXEL_RATIO = 2;
 const HEAD_MODEL_SRC = "./assets/head/golova_model.glb";
 const HEAD_USE_BAKED_TEXTURE = true;
 const HEAD_BAKED_TEXTURE_NEUTRALIZE = false;
@@ -189,10 +310,10 @@ const HEAD_MATERIAL_METALNESS = 0;
 const HEAD_MATERIAL_ENV_INTENSITY = 0;
 const HEAD_TEXTURE_ANISOTROPY = 16;
 const HEAD_TUNING_PANEL_ENABLED = false;
-const HEAD_TUNING_STORAGE_KEY = "golova-head-tuning-v2";
+const HEAD_TUNING_STORAGE_KEY = "golova-head-tuning-fixed-20260519";
 const HEAD_TUNING_PRESETS_STORAGE_KEY = "golova-head-tuning-presets-v1";
 const HEAD_TUNING_UI_STORAGE_KEY = "golova-head-tuning-ui-v1";
-const HEAD_TUNING_HISTORY_LIMIT = 50;
+const HEAD_TUNING_HISTORY_LIMIT = 120;
 const HEAD_TUNING_DEFAULTS = Object.freeze({
   useBakedTexture: HEAD_USE_BAKED_TEXTURE,
   bakedTextureNeutralize: HEAD_BAKED_TEXTURE_NEUTRALIZE,
@@ -261,7 +382,6 @@ const HEAD_POINTER_IGNORE_SELECTOR = [
   ".site-info",
   ".deep-project-info",
   ".deep-project-info-toggle",
-  ".collision-toggle",
   ".project-details-more",
   "a",
   "button",
@@ -287,13 +407,13 @@ const state = {
   filterHomeZoom: 0,
   focusedSlug: null,
   focusedMediaIndex: -1,
+  focusedMediaBlockZoom: 0,
   focusTrackActive: false,
   activeType: "all",
   physicalOverviewTitlesHeldHidden: false,
   filterTypes: [...DEFAULT_MENU_FILTER_TYPES],
   suppressClickUntil: 0,
   simHeat: 0,
-  collisionDebug: false,
   lodClass: "lod-far",
   lastMediaScale: Number.NaN,
   lastMediaLayoutT: Number.NaN,
@@ -324,13 +444,16 @@ const state = {
   lastDetailsInteractionRevision: -1,
   lastDetailsInteractionEnabled: null,
   lastDetailsInteractionFocusedSlug: null,
-  headModalOpen: true
+  headModalOpen: false
 };
 
 const inertia = { x: 0, y: 0 };
 const pointers = new Map();
 const nodeBySlug = new Map();
 const modelBySlug = new Map();
+let visibleModels = [];
+let viewportSceneIndex = null;
+const PACKED_SCENE_MIN_SIZE = 128;
 const mediaLayoutBySlug = new Map();
 const mediaLayoutCloseBySlug = new Map();
 const contentModelSlugsBySource = new Map();
@@ -339,13 +462,38 @@ const pendingContentParentLinks = [];
 const runtimeMediaSizeByKey = new Map();
 const pendingMediaResizeSlugs = new Set();
 const deepProjectLayoutCache = new Map();
-const cleanedBlackMatteProxyUrlBySrc = new Map();
-const pendingBlackMatteProxyJobsBySrc = new Map();
+const physicalFilterLayoutCache = new Map();
 
+let graphTextCanvas = null;
+let graphTextCtx = null;
+let graphTextHitBoxes = [];
+let graphTextCanvasWidth = 0;
+let graphTextCanvasHeight = 0;
+let graphTextCanvasPixelRatio = 1;
+let graphWebglTextRenderer = null;
+let graphWebglTextScene = null;
+let graphWebglTextCamera = null;
+const graphWebglTextSpritesBySlug = new Map();
+const graphWebglTextTextureByKey = new Map();
+const GRAPH_WEBGL_TEXT_ATLAS_SIZE = 2048;
+const GRAPH_WEBGL_TEXT_ATLAS_PADDING = 4;
+const graphWebglTextAtlasPages = [];
+const graphWebglTextAtlasEntryByKey = new Map();
+const graphWebglMediaNoteAtlasEntryByKey = new Map();
+const graphWebglSdfTextLayoutByKey = new Map();
+const graphWebglMediaNoteSdfLayoutByKey = new Map();
+let graphWebglTextHitBoxes = [];
+let graphWebglTextWidth = 0;
+let graphWebglTextHeight = 0;
+let graphWebglTextItemsForRenderer = [];
 let drag = null;
 let pinch = null;
 let focusedModel = null;
 let mediaResizeRelayoutScheduled = false;
+let graphFilterSwitchInProgress = false;
+let graphDeepSwitchInProgress = false;
+let graphFilterSwitchLastCommittedAt = 0;
+let graphDeepSwitchLastCommittedAt = 0;
 let edgeSwipeGuardTouchId = null;
 let edgeSwipeGuardPointerId = null;
 let headScene = null;
@@ -372,6 +520,8 @@ let headPressSession = null;
 let headClosingClassTimeoutId = null;
 let headTouchAutoCenterActive = false;
 let headLastInputType = "mouse";
+let headStaticSnapshotActive = false;
+let headUsesGraphRenderer = false;
 const headTextureCache = new Map();
 const headTuning = { ...HEAD_TUNING_DEFAULTS };
 const headTuningHistory = [];
@@ -403,15 +553,19 @@ let runtimeImageObjectUrlSerial = 0;
 const worldCssVarCache = new Map();
 let graphDirtyFrames = GRAPH_INITIAL_DIRTY_FRAMES;
 let lastGraphLayoutZoom = Number.NaN;
+let lastAnimationFrame = 0;
 let mainRafId = null;
 let graphWebglMediaRenderer = null;
+let lastInteractiveGraphSwitchAt = 0;
 
 function clearFocusedMediaTarget() {
   state.focusedMediaIndex = -1;
+  state.focusedMediaBlockZoom = 0;
 }
 
 function setFocusedMediaTarget(mediaIndex = -1) {
   state.focusedMediaIndex = Number.isFinite(Number(mediaIndex)) ? Math.max(0, Math.round(Number(mediaIndex))) : -1;
+  state.focusedMediaBlockZoom = 0;
 }
 
 function clearFocusedProjectState() {
@@ -432,9 +586,11 @@ function bootstrap() {
   initGraphModels();
   refreshFilterTypesFromModels();
   settleInitialLayout();
-  buildNodes();
   initGraphWebglMediaRenderer();
+  initGraphTextLayer();
+  buildNodes();
   buildFilters();
+  updateOverviewCaseInsets();
   refreshMediaLayoutsFromDOM();
   refreshModelGeometriesFromDOM();
   rebuildLayoutsForViewport();
@@ -444,17 +600,17 @@ function bootstrap() {
   refreshDeepNodeClasses();
   state.simHeat = 0;
   updateLODClass(state.targetZoom);
-  setCollisionDebug(false);
   bindEvents();
   syncStaticTextTrim();
   if (HEAD_TUNING_PANEL_ENABLED) {
     initHeadTuningPanel();
   }
-  initHeadWidget({ startOpen: !hasInitialProjectGraphLocation });
+  initHeadWidget();
   if (hasInitialProjectGraphLocation) {
     requestAnimationFrame(() => {
       applyProjectGraphLocation({ animate: false });
     });
+    scheduleInitialProjectRouteLoadingClear();
   } else {
     applyProjectGraphLocation({ animate: false });
     clearInitialProjectRouteLoadingState();
@@ -469,19 +625,214 @@ function clearInitialProjectRouteLoadingState() {
   document.body.classList.remove("is-project-route-loading");
 }
 
+function scheduleInitialProjectRouteLoadingClear(delayMs = 1200) {
+  if (typeof window === "undefined" || typeof window.setTimeout !== "function") {
+    return;
+  }
+  window.setTimeout(() => {
+    clearInitialProjectRouteLoadingState();
+  }, Math.max(0, Number(delayMs) || 0));
+}
+
 function initGraphWebglMediaRenderer() {
-  if (!USE_WEBGL_GRAPH_MEDIA) {
+  if (DISABLE_SITE_MEDIA_CONTENT || !USE_WEBGL_GRAPH_MEDIA) {
+    graphMediaRendererKind = DISABLE_SITE_MEDIA_CONTENT ? "media-disabled" : graphMediaRendererKind;
+    document.body?.classList.remove("is-webgl-graph-media");
+    stage?.classList.remove("has-webgl-media");
     return;
   }
   graphWebglMediaRenderer = createGraphWebglMediaRenderer({
     stage,
-    onTextureLoad: () => wakeGraph(3)
+    textureArrayManifest: null,
+    detailTextureArrayManifest: null,
+    baseAtlasManifest: graphAtlasManifest,
+    getMemoryProfile: getGraphWebglMemoryProfile,
+    useTextureTransport: previewKernel,
+    onTextureLoad: () => wakeGraph(2)
   });
   if (!graphWebglMediaRenderer) {
-    console.warn("[graph-webgl] renderer unavailable; falling back to DOM media");
+    graphMediaRendererKind = "webgl-unavailable";
+    console.warn("[graph-webgl] renderer unavailable; DOM media fallback is disabled");
     return;
   }
-  document.body.classList.add("is-webgl-graph-media");
+  graphMediaRendererKind = "webgl";
+  graphWebglMediaRenderer.preloadBaseResources?.();
+  document.body.classList.toggle("is-webgl-graph-media", graphMediaRendererKind === "webgl");
+}
+
+function beginGraphSceneTransition(reason = "scene-change") {
+  if (!USE_WEBGL_GRAPH_MEDIA || !graphWebglMediaRenderer) {
+    return;
+  }
+  const holdFrames = isIosLikeDevice()
+    ? GRAPH_WEBGL_IOS_TRANSITION_HOLD_FRAMES
+    : isMobileMediaMode()
+      ? GRAPH_WEBGL_MOBILE_TRANSITION_HOLD_FRAMES
+      : GRAPH_WEBGL_DESKTOP_TRANSITION_HOLD_FRAMES;
+  const maxItems = isIosLikeDevice()
+    ? GRAPH_WEBGL_IOS_TRANSITION_MAX_ITEMS
+    : isMobileMediaMode()
+      ? GRAPH_WEBGL_MOBILE_TRANSITION_MAX_ITEMS
+      : GRAPH_WEBGL_DESKTOP_TRANSITION_MAX_ITEMS;
+  graphWebglMediaRenderer.beginSceneTransition?.({ reason, holdFrames, maxItems });
+}
+
+function releaseGraphResourcesForPageLifecycle(reason = "page-lifecycle") {
+  if (!USE_WEBGL_GRAPH_MEDIA || !graphWebglMediaRenderer) {
+    return;
+  }
+  if (!isMobileMediaMode()) {
+    return;
+  }
+  graphWebglMediaRenderer.releaseTransientResources?.({ disposeRenderLists: true });
+}
+
+function isGraphSceneTransitionActive() {
+  const transition = graphWebglMediaRenderer?.getStats?.()?.transition;
+  return Number(transition?.holdFramesRemaining) > 0 || transition?.stagedMaxItemsActive === true;
+}
+
+function requestFilterChangeFromUi(type, refit = true, withHeat = false) {
+  const revision = ++catalogNavigationRevision;
+  const preparation = type === "physical" && catalog && prepareCatalogCases(catalog.physicalProjects);
+  if (preparation) {
+    preparation.then(() => {
+      if (revision === catalogNavigationRevision) requestFilterChangeFromUi(type, refit, withHeat);
+    }).catch(reportCatalogLoadFailure);
+    return true;
+  }
+  const now = performance.now();
+  if (
+    isMobileMediaMode() &&
+    (graphFilterSwitchInProgress ||
+      graphDeepSwitchInProgress ||
+      now - lastInteractiveGraphSwitchAt < GRAPH_INTERACTIVE_SWITCH_COOLDOWN_MS ||
+      now - graphFilterSwitchLastCommittedAt < GRAPH_INTERACTIVE_SWITCH_COOLDOWN_MS ||
+      now - graphDeepSwitchLastCommittedAt < GRAPH_INTERACTIVE_SWITCH_COOLDOWN_MS ||
+      isGraphSceneTransitionActive())
+  ) {
+    return false;
+  }
+  lastInteractiveGraphSwitchAt = now;
+  if (isMobileMediaMode()) {
+    scheduleStagedFilterChange(type, refit, withHeat);
+    return true;
+  }
+  applyFilter(type, refit, withHeat);
+  return true;
+}
+
+function afterAnimationFrames(count, callback) {
+  let remaining = Math.max(1, Math.round(Number(count) || 1));
+  const step = () => {
+    remaining -= 1;
+    if (remaining <= 0) {
+      callback();
+      return;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function scheduleStagedFilterChange(type, refit = true, withHeat = false, preserveDeepMode = false) {
+  if (graphFilterSwitchInProgress) {
+    return false;
+  }
+  graphFilterSwitchInProgress = true;
+  const filterTypes = Array.isArray(state.filterTypes) ? state.filterTypes : [];
+  const normalizedType = type === "all" || filterTypes.includes(type) ? type : "all";
+  const leavingDeepProject = Boolean(state.deepProjectSlug && !preserveDeepMode);
+  const typeChanged = state.activeType !== normalizedType;
+  const transitionReason = leavingDeepProject
+    ? "exit-deep-project"
+    : typeChanged
+      ? `filter:${state.activeType}->${normalizedType}`
+      : "filter-refit";
+
+  beginGraphSceneTransition(transitionReason);
+  graphWebglMediaRenderer?.releaseTransientResources?.({ render: false, disposeRenderLists: true });
+  wakeGraph(2);
+  scheduleMainFrame();
+
+  afterAnimationFrames(isIosLikeDevice() ? 2 : 1, () => {
+    applyFilterStatePhase(normalizedType, { preserveDeepMode, leavingDeepProject, withHeat });
+    wakeGraph(2);
+    scheduleMainFrame();
+
+    afterAnimationFrames(1, () => {
+      applyFilterVisibilityPhase(normalizedType, { typeChanged, refit });
+      wakeGraph(2);
+      scheduleMainFrame();
+
+      afterAnimationFrames(1, () => {
+        applyFilterFitPhase(normalizedType, { refit });
+        graphFilterSwitchInProgress = false;
+        graphFilterSwitchLastCommittedAt = performance.now();
+        wakeGraph(8);
+        scheduleMainFrame();
+      });
+    });
+  });
+  return true;
+}
+
+function getGraphWebglMemoryProfile() {
+  const mobile = isMobileMediaMode();
+  const iosSurvival = mobile && isIosLikeDevice();
+  const desktopOverviewProjectDetail =
+    !mobile && !state.deepProjectSlug && state.activeType !== "physical";
+  return {
+    detailTextureLimit: desktopOverviewProjectDetail
+      ? GRAPH_WEBGL_DESKTOP_OVERVIEW_PROJECT_DETAIL_TEXTURE_LIMIT
+      : iosSurvival
+        ? GRAPH_WEBGL_IOS_DETAIL_TEXTURE_LIMIT
+        : mobile
+          ? GRAPH_WEBGL_MOBILE_DETAIL_TEXTURE_LIMIT
+          : GRAPH_WEBGL_DESKTOP_DETAIL_TEXTURE_LIMIT,
+    detailTextureArrayPageLimit: iosSurvival
+      ? GRAPH_WEBGL_IOS_DETAIL_TEXTURE_ARRAY_PAGE_LIMIT
+      : mobile
+        ? GRAPH_WEBGL_MOBILE_DETAIL_TEXTURE_ARRAY_PAGE_LIMIT
+        : GRAPH_WEBGL_DESKTOP_DETAIL_TEXTURE_ARRAY_PAGE_LIMIT,
+    detailTextureKeepFrames: iosSurvival
+      ? GRAPH_WEBGL_IOS_DETAIL_TEXTURE_KEEP_FRAMES
+      : mobile
+        ? GRAPH_WEBGL_MOBILE_DETAIL_TEXTURE_KEEP_FRAMES
+        : GRAPH_WEBGL_DESKTOP_DETAIL_TEXTURE_KEEP_FRAMES,
+    detailTextureRequiresFocus: false,
+    strictDetailTextureScope: mobile,
+    pixelRatioCap: mobile ? GRAPH_WEBGL_MOBILE_PIXEL_RATIO_CAP : GRAPH_WEBGL_DESKTOP_PIXEL_RATIO_CAP,
+    maxTextureLongEdge: iosSurvival
+      ? GRAPH_WEBGL_IOS_MAX_TEXTURE_LONG_EDGE
+      : mobile
+        ? GRAPH_WEBGL_MOBILE_MAX_TEXTURE_LONG_EDGE
+        : GRAPH_WEBGL_DESKTOP_MAX_TEXTURE_LONG_EDGE,
+    viewPaddingWorld: iosSurvival
+      ? GRAPH_WEBGL_IOS_VIEW_PADDING_WORLD
+      : mobile
+        ? GRAPH_WEBGL_MOBILE_VIEW_PADDING_WORLD
+        : GRAPH_WEBGL_DESKTOP_VIEW_PADDING_WORLD,
+    maxItems: iosSurvival
+      ? GRAPH_WEBGL_IOS_MAX_ITEMS
+      : mobile
+        ? GRAPH_WEBGL_MOBILE_MAX_ITEMS
+        : GRAPH_WEBGL_DESKTOP_MAX_ITEMS,
+    detailTextureMinScreenPx: mobile
+      ? iosSurvival
+        ? GRAPH_WEBGL_IOS_DETAIL_TEXTURE_MIN_SCREEN_PX
+        : GRAPH_WEBGL_MOBILE_DETAIL_TEXTURE_MIN_SCREEN_PX
+      : GRAPH_WEBGL_DESKTOP_DETAIL_TEXTURE_MIN_SCREEN_PX,
+    directTextureMaxParallelLoads: mobile
+      ? GRAPH_WEBGL_MOBILE_DIRECT_TEXTURE_MAX_PARALLEL_LOADS
+      : GRAPH_WEBGL_DESKTOP_DIRECT_TEXTURE_MAX_PARALLEL_LOADS,
+    detailLoadSettleFrames: mobile ? 0 : GRAPH_WEBGL_DESKTOP_DETAIL_LOAD_SETTLE_FRAMES,
+    detailLoadPanEpsPx: GRAPH_WEBGL_DESKTOP_DETAIL_LOAD_PAN_EPS_PX,
+    detailLoadZoomEps: GRAPH_WEBGL_DESKTOP_DETAIL_LOAD_ZOOM_EPS,
+    originalDetailSources: GRAPH_WEBGL_USE_ORIGINAL_DETAIL_SOURCES,
+    preferBaseAtlas: true,
+    detailTextureEnabled: true
+  };
 }
 
 function buildProjectGraphQueryValue(slug) {
@@ -529,6 +880,9 @@ function syncProjectGraphLocation(slug = null) {
   if (typeof window === "undefined" || !window.history?.replaceState) {
     return;
   }
+  if (DISABLE_IOS_RUNTIME_PROJECT_URL_SYNC && isIosLikeDevice()) {
+    return;
+  }
   const url = new URL(window.location.href);
   if (slug) {
     url.searchParams.set(PROJECT_GRAPH_QUERY_KEY, buildProjectGraphQueryValue(slug));
@@ -546,6 +900,17 @@ function syncProjectGraphLocation(slug = null) {
 
 function applyProjectGraphLocation({ animate = false } = {}) {
   const slug = getProjectGraphSlugFromLocationSearch() || getProjectGraphSlugFromLocationHash();
+  const revision = ++catalogNavigationRevision;
+  const preparation = slug && prepareCatalogScene(slug);
+  if (preparation) {
+    preparation.then(() => {
+      if (revision === catalogNavigationRevision) applyProjectGraphLocation({ animate });
+    }).catch((error) => {
+      reportCatalogLoadFailure(error);
+      if (revision === catalogNavigationRevision) clearInitialProjectRouteLoadingState();
+    });
+    return true;
+  }
   if (!slug) {
     if (state.deepProjectSlug) {
       setDeepProject(null, { animate });
@@ -555,7 +920,8 @@ function applyProjectGraphLocation({ animate = false } = {}) {
     return false;
   }
 
-  if (!modelBySlug.has(slug) || !getContentChildSlugs(slug).length) {
+  if (!canEnterProject(slug)) {
+    document.body.classList.toggle("is-deep-mode", Boolean(state.deepProjectSlug));
     syncProjectGraphLocation(null);
     clearInitialProjectRouteLoadingState();
     return false;
@@ -572,11 +938,13 @@ function applyProjectGraphLocation({ animate = false } = {}) {
   }
 
   if (state.deepProjectSlug === slug) {
+    clearInitialProjectRouteLoadingState();
     return true;
   }
 
   state.deepOverviewReturn = null;
   setDeepProject(slug, { animate });
+  scheduleInitialProjectRouteLoadingClear();
   if (!animate) {
     requestAnimationFrame(() => {
       if (state.deepProjectSlug !== slug) {
@@ -679,6 +1047,7 @@ function getProjectFilterTags(project) {
 
 function refreshFilterTypesFromModels() {
   const available = new Set();
+  if (catalog?.physicalProjects.length) available.add("physical");
   for (const model of modelBySlug.values()) {
     for (const tag of model.filterTags || []) {
       if (tag) {
@@ -707,22 +1076,17 @@ function registerContentChildLink(parentSlug, childSlug) {
   if (!parentSlug || !childSlug || parentSlug === childSlug) {
     return;
   }
-  const children = contentModelSlugsBySource.get(parentSlug) || [];
-  if (!children.includes(childSlug)) {
-    children.push(childSlug);
-    contentModelSlugsBySource.set(parentSlug, children);
-  }
+  const children = contentModelSlugsBySource.get(parentSlug) || new Set();
+  children.add(childSlug);
+  contentModelSlugsBySource.set(parentSlug, children);
 
-  const parents = parentSlugsByContentModel.get(childSlug) || [];
-  if (!parents.includes(parentSlug)) {
-    parents.push(parentSlug);
-    parentSlugsByContentModel.set(childSlug, parents);
-  }
+  const parents = parentSlugsByContentModel.get(childSlug) || new Set();
+  parents.add(parentSlug);
+  parentSlugsByContentModel.set(childSlug, parents);
 }
 
 function hasContentParent(childSlug, parentSlug) {
-  const parents = parentSlugsByContentModel.get(childSlug);
-  return Array.isArray(parents) && parents.includes(parentSlug);
+  return parentSlugsByContentModel.get(childSlug)?.has(parentSlug) || false;
 }
 
 function getContentSubtreeSlugs(sourceSlug, visited = new Set()) {
@@ -736,7 +1100,6 @@ function getContentSubtreeSlugs(sourceSlug, visited = new Set()) {
     if (!childSlug || visited.has(childSlug)) {
       continue;
     }
-    visited.add(childSlug);
     out.push(childSlug);
     out.push(...getContentSubtreeSlugs(childSlug, visited));
   }
@@ -754,11 +1117,16 @@ function clearDeepProjectLayoutCache() {
   deepProjectLayoutCache.clear();
 }
 
+function clearPhysicalFilterLayoutCache() {
+  physicalFilterLayoutCache.clear();
+}
+
 function getDeepProjectLayoutCacheKey(sourceSlug) {
   const viewportWidth = state.stageWidth || stage.clientWidth || window.innerWidth || 0;
   const viewportMode = viewportWidth <= MOBILE_TITLE_BREAKPOINT ? "mobile" : "desktop";
-  const layoutT = Number.isFinite(state.deepEntryMediaLayoutT) ? Math.round(state.deepEntryMediaLayoutT * 1000) : -1;
-  return `${sourceSlug}::${viewportMode}::${layoutT}`;
+  const rawLayoutT = Number.isFinite(state.deepEntryMediaLayoutT) ? state.deepEntryMediaLayoutT : -1;
+  const layoutBucket = rawLayoutT >= 0 ? Math.round(clamp(rawLayoutT, 0, 1) * 4) : -1;
+  return `${sourceSlug}::${viewportMode}::${layoutBucket}`;
 }
 
 function restoreDeepProjectLayoutFromCache(sourceSlug, childModels, rootAx, rootAy) {
@@ -872,13 +1240,23 @@ function syncMountedContentSubtreeDomState() {
   refreshDetailsPointerInteractivity();
 }
 
-function mountProjectNodeBySlug(slug) {
+function mountProjectNodeBySlug(slug, options = {}) {
   if (!slug || nodeBySlug.has(slug)) {
     return nodeBySlug.get(slug) || null;
   }
   const model = modelBySlug.get(slug);
   const project = getDisplayProject(model);
   if (!model || !project) {
+    return null;
+  }
+  const videoOverlayOnly =
+    Boolean(options.videoOverlayOnly) ||
+    ((USE_CANVAS_GRAPH_TEXT_LAYER || USE_WEBGL_GRAPH_TEXT_LAYER) &&
+      USE_WEBGL_GRAPH_MEDIA &&
+      projectHasPlayableVideoMedia(project));
+  const hasDomMedia = project.media?.some((medium) =>
+    medium.block || usesOriginalImage(project, medium));
+  if ((USE_CANVAS_GRAPH_TEXT_LAYER || USE_WEBGL_GRAPH_TEXT_LAYER) && !videoOverlayOnly && !hasDomMedia) {
     return null;
   }
   if (Array.isArray(project.media) && project.media.length) {
@@ -889,11 +1267,10 @@ function mountProjectNodeBySlug(slug) {
     const geometry = estimateNodeGeometry(project, mediaLayouts.far, null, mediaLayouts.close);
     applyGeometryFieldsToModel(model, geometry);
   }
-  const node = createProjectNode(project);
+  const node = createProjectNode(project, { videoOverlayOnly: videoOverlayOnly || hasDomMedia });
   node.style.transform = `translate(${model.x - model.centerX}px, ${model.y - model.centerY}px)`;
   world.append(node);
   nodeBySlug.set(slug, node);
-  syncNodeCollisionDebug(node);
   return node;
 }
 
@@ -1041,17 +1418,48 @@ function initGraphModels() {
     modelBySlug.set(project.slug, model);
   }
 
-  for (const project of projects) {
-    buildContentSubgraphForSource({
-      sourceSlug: project.slug,
-      sourceProject: project,
-      sourceMediaList: mediaLayoutBySlug.get(project.slug) || project.media || [],
-      items: Array.isArray(project.contentItems) ? project.contentItems : [],
-      depth: 1
-    });
+  if (!catalog) {
+    for (const project of projects) materializeProjectContent(project);
+    resolvePendingContentParentLinks();
   }
+}
 
-  resolvePendingContentParentLinks();
+function materializeProjectContent(project) {
+  buildContentSubgraphForSource({
+    sourceSlug: project.slug,
+    sourceProject: project,
+    sourceMediaList: mediaLayoutBySlug.get(project.slug) || project.media || [],
+    items: Array.isArray(project.contentItems) ? project.contentItems : [],
+    depth: 1
+  });
+}
+
+function prepareCatalogCases(slugs) {
+  if (!catalog) return null;
+  const missing = [...new Set(slugs)].filter((slug) =>
+    catalog.project(slug)?.hasContent && !materializedCatalogCases.has(slug)
+  );
+  if (!missing.length) return null;
+
+  return Promise.all(missing.map((slug) => catalog.loadCase(slug))).then((documents) => {
+    for (const [index, slug] of missing.entries()) {
+      if (materializedCatalogCases.has(slug)) continue;
+      const project = modelBySlug.get(slug).project;
+      project.contentItems = documents[index].contentItems();
+      fileGraph.registerProject(project);
+      materializeProjectContent(project);
+      materializedCatalogCases.add(slug);
+    }
+    resolvePendingContentParentLinks();
+  });
+}
+
+function prepareCatalogScene(slug) {
+  return catalog && prepareCatalogCases([slug, ...catalog.sourcesFor(slug)]);
+}
+
+function reportCatalogLoadFailure(error) {
+  console.error("[catalog] Could not open graph content", error);
 }
 
 function buildContentSubgraphForSource({
@@ -1302,9 +1710,6 @@ function buildPhysicalDetailsRows(sourceProject) {
   if (sourceProject?.year) {
     rows.push({ label: "DATE", value: String(sourceProject.year) });
   }
-  if (sourceProject?.madeWith) {
-    rows.push({ label: "MADE WITH", value: String(sourceProject.madeWith) });
-  }
   return rows;
 }
 
@@ -1347,6 +1752,7 @@ function createPhysicalItemProject(sourceProject, sourceSlug, item, sourceMedia,
     media: [
       {
         src: contentProject.media[0].src,
+        fileId: contentProject.media[0].fileId,
         role,
         size,
         r: item?.rootR || itemMedia?.r || item?.r || sourceMedia?.r || "0deg"
@@ -1356,17 +1762,19 @@ function createPhysicalItemProject(sourceProject, sourceSlug, item, sourceMedia,
 }
 
 function createContentItemProject(sourceProject, sourceSlug, item, sourceMedia, index) {
+  const block = item?.block;
   const itemMedia = item?.media && typeof item.media === "object" ? item.media : null;
-  const resolvedSrc =
+  const resolvedSrc = block ? "" : (
     (typeof itemMedia?.src === "string" && itemMedia.src.trim()) ||
     (typeof item?.src === "string" && item.src.trim()) ||
     sourceMedia?.src ||
-    "";
-  if (!resolvedSrc) {
+    "");
+  if (!resolvedSrc && !block) {
     return null;
   }
+  const file = fileGraph.fileForSource(resolvedSrc);
 
-  const knownDims = getKnownMediaDimensionsBySrc(resolvedSrc);
+  const knownDims = block ? getContentBlockDimensions(block) : getKnownMediaDimensionsBySrc(resolvedSrc);
   const baseWidth = Math.max(1, Number(knownDims?.w) || 180);
   const baseHeight = Math.max(1, Number(knownDims?.h) || 180);
   const titleRaw =
@@ -1374,12 +1782,9 @@ function createContentItemProject(sourceProject, sourceSlug, item, sourceMedia, 
     (typeof item?.title === "string" && item.title.trim()) ||
     `CONTENT ${index + 1}`;
   const detailsText = typeof item?.description === "string" ? item.description.trim() : "";
-  const role = itemMedia?.role || item?.role || sourceMedia?.role || "";
-  const size = itemMedia?.size || item?.size || "";
-  const normalizedDims = getContentMediaDimensionsForLayout(baseWidth, baseHeight, role, resolvedSrc, size, {
-    label: titleRaw,
-    description: detailsText
-  });
+  const role = isCaseDiagram(block) ? "diagram" : itemMedia?.role || item?.role || sourceMedia?.role || "";
+  const size = itemMedia?.size || item?.size || (block?.kind === "credit" ? "0.5" : "");
+  const normalizedDims = getContentMediaDimensionsForLayout(baseWidth, baseHeight, role, resolvedSrc, size, block);
   const width = normalizedDims.w;
   const height = normalizedDims.h;
   const mediaX = Number.isFinite(Number(item?.mediaX)) ? Number(item.mediaX) : 0;
@@ -1409,6 +1814,8 @@ function createContentItemProject(sourceProject, sourceSlug, item, sourceMedia, 
     focusZoom: Math.min(1.28, sourceProject.focusZoom || MAX_ZOOM),
     detailsText,
     detailsRows: cloneProjectDetailsRows(item.detailsRows),
+    hideContentCaption: item.hideCaption === true,
+    noteAttachments: item.attachments,
     clusterTags,
     moreLabel: "",
     moreUrl: "",
@@ -1417,7 +1824,7 @@ function createContentItemProject(sourceProject, sourceSlug, item, sourceMedia, 
     contentItems: nestedItems,
     media: [
       {
-        src: resolvedSrc,
+        ...(block ? { block } : { src: file?.src || resolvedSrc, fileId: file?.id || fileIdFromSource(resolvedSrc) }),
         role,
         size,
         x: mediaX,
@@ -1454,7 +1861,7 @@ function isModelVisibleForFilter(model, type) {
     if (model.slug === state.deepProjectSlug) {
       return true;
     }
-    return hasContentParent(model.slug, state.deepProjectSlug) && modelMatchesFilterType(model, type);
+    return hasContentParent(model.slug, state.deepProjectSlug);
   }
   if (type === "physical") {
     return isPhysicalItemModel(model);
@@ -1474,23 +1881,102 @@ function isContentNodeProject(project) {
 }
 
 function hasProjectInnerContent(project) {
-  return Boolean(Array.isArray(project?.contentItems) && project.contentItems.length > 0);
+  return Boolean(catalog?.project(project?.slug)?.hasContent || project?.contentItems?.length);
+}
+
+function canEnterProject(slug) {
+  return Boolean(
+    getContentChildSlugs(slug).length ||
+    getDisplayProject(modelBySlug.get(slug))?.hasCaseText ||
+    (catalog && !materializedCatalogCases.has(slug) && catalog.project(slug)?.hasContent) ||
+    catalog?.sourcesFor(slug).some((owner) => !materializedCatalogCases.has(owner))
+  );
+}
+
+function getProjectDepthAction(project, slug = project?.slug) {
+  if (!project || isContentNodeProject(project)) {
+    return null;
+  }
+  const deepLinkSourceSlug =
+    typeof project.deepLinkSourceSlug === "string" && project.deepLinkSourceSlug.trim()
+      ? project.deepLinkSourceSlug.trim()
+      : "";
+  if (deepLinkSourceSlug) {
+    return {
+      type: "link",
+      sourceSlug: deepLinkSourceSlug,
+      entryFocusSlug:
+        typeof project.deepLinkFocusSlug === "string" && project.deepLinkFocusSlug.trim()
+          ? project.deepLinkFocusSlug.trim()
+          : null,
+      entryFocusMediaIndex: Number.isFinite(Number(project.deepLinkMediaIndex))
+        ? Math.max(0, Math.round(Number(project.deepLinkMediaIndex)))
+        : undefined,
+      entryZoomMode: state.activeType === "physical" ? "mid" : null
+    };
+  }
+  const hasContentItems =
+    getContentChildSlugs(slug).length > 0 || hasProjectInnerContent(project) || canEnterProject(slug);
+  if (hasContentItems || project.hasCaseText) {
+    return {
+      type: "content",
+      sourceSlug: slug
+    };
+  }
+  return null;
+}
+
+function hasProjectDepthAction(project, slug = project?.slug) {
+  return Boolean(getProjectDepthAction(project, slug));
+}
+
+function openProjectDepthAction(project, slug = project?.slug) {
+  const action = getProjectDepthAction(project, slug);
+  if (!action?.sourceSlug) {
+    return false;
+  }
+  if (action.type === "link") {
+    openProjectDepthLink(action.sourceSlug, {
+      entryFocusSlug: action.entryFocusSlug,
+      entryFocusMediaIndex: action.entryFocusMediaIndex,
+      entryZoomMode: action.entryZoomMode
+    });
+    return true;
+  }
+  toggleProjectDepth(action.sourceSlug);
+  return true;
 }
 
 function isOverviewContentRootModel(model) {
   return model?.nodeType === "project" && hasProjectInnerContent(getDisplayProject(model));
 }
 
-function getContentProjectNoteData(project, mediaIndex = 0) {
+function isTextOnlyTitle(block) {
+  return block?.kind === "title" && !block.logos?.length;
+}
+
+function isContentHeading(block) {
+  return block?.kind === "heading" || block?.kind === "wordmark";
+}
+
+function getContentProjectNoteData(project, mediaIndex = 0, { includeTitleLabel = false } = {}) {
+  const block = project.media?.[mediaIndex]?.block;
   if (!isContentNodeProject(project) || mediaIndex !== 0) {
     return null;
   }
-  const label = typeof project.title === "string" ? project.title.trim() : "";
+  const label = project.hideContentCaption || isContentHeading(block) || (isTextOnlyTitle(block) && !includeTitleLabel)
+    ? "" : String(project.title || "").trim();
   const description = typeof project.detailsText === "string" ? project.detailsText.trim() : "";
-  if (!label && !description) {
+  const attachments = project.noteAttachments || [];
+  if (!label && !description && !attachments.length) {
     return null;
   }
-  return { label, description };
+  return { label, description, attachments };
+}
+
+function usesDeepOverviewTitles() {
+  return USE_WEBGL_GRAPH_MEDIA && USE_WEBGL_GRAPH_TEXT_LAYER &&
+    Boolean(getDisplayProject(modelBySlug.get(state.deepProjectSlug))?.deepOverviewTitles);
 }
 
 function getMediaSrcKey(src) {
@@ -1514,6 +2000,10 @@ function isSvgMediaSrc(src) {
   return key.endsWith(".svg");
 }
 
+function isVectorLogoMedia(media) {
+  return media?.role === "vector-logo" && isSvgMediaSrc(media.src);
+}
+
 function isVideoMediaSrc(src) {
   const key = getMediaSrcKey(src);
   return key.endsWith(".mp4") || key.endsWith(".m4v") || key.endsWith(".mov") || key.endsWith(".webm");
@@ -1521,6 +2011,17 @@ function isVideoMediaSrc(src) {
 
 function isGifMediaSrc(src) {
   return getMediaSrcKey(src).endsWith(".gif");
+}
+
+// The WebGL atlas only contains a poster. Let the browser play the case GIF.
+function usesAnimatedImage(project, src) {
+  return isContentNodeProject(project) && isGifMediaSrc(src) && !shouldDisableVideoPlayback();
+}
+
+// Keep SVG paths and fine line drawings at source resolution outside the WebGL atlas.
+function usesOriginalImage(project, media) {
+  return isVectorLogoMedia(media) || usesAnimatedImage(project, media.src) ||
+    (isContentNodeProject(project) && (isSvgMediaSrc(media.src) || media.role === "diagram" || media.role === "illustration"));
 }
 
 function isMotionMediaSrc(src) {
@@ -1540,8 +2041,29 @@ function normalizeMediaDimensions(width, height) {
   return { w, h };
 }
 
+function createRuntimeGraphAtlasManifest(rawManifest, previewManifest) {
+  const rawEntries = rawManifest?.entries && typeof rawManifest.entries === "object" ? rawManifest.entries : {};
+  const entries = { ...rawEntries };
+  for (const [memorySrc, preview] of Object.entries(previewManifest || {})) {
+    if (!memorySrc || !preview || typeof preview !== "object") {
+      continue;
+    }
+    const legacyKeys = [preview.thumbSrc, preview.src, preview.mobileSrc]
+      .map((value) => (typeof value === "string" ? value.trim() : ""))
+      .filter(Boolean);
+    const atlasEntry = legacyKeys.map((key) => rawEntries[key]).find(Boolean);
+    if (atlasEntry) {
+      entries[memorySrc] = atlasEntry;
+    }
+  }
+  return Object.freeze({
+    ...rawManifest,
+    entries: Object.freeze(entries)
+  });
+}
+
 function getKnownMediaDimensionsBySrc(src) {
-  const key = getMediaSrcKey(src);
+  const key = fileGraph.fileForSource(src)?.id || fileIdFromSource(src);
   if (!key) {
     return null;
   }
@@ -1549,19 +2071,8 @@ function getKnownMediaDimensionsBySrc(src) {
   if (runtime) {
     return runtime;
   }
-  const manifest = mediaManifestByName[key];
+  const manifest = mediaManifestByFile[key];
   return manifest ? normalizeMediaDimensions(manifest.w, manifest.h) : null;
-}
-
-function getGraphMediaProxyBySrc(src) {
-  if (typeof src !== "string" || !src.trim()) {
-    return null;
-  }
-  const entry = mediaProxyManifestBySrc[src.trim()];
-  if (!entry || typeof entry !== "object" || typeof entry.src !== "string" || !entry.src.trim()) {
-    return null;
-  }
-  return entry;
 }
 
 function getMediaPreviewBySrc(src) {
@@ -1569,39 +2080,22 @@ function getMediaPreviewBySrc(src) {
     return null;
   }
   const exact = mediaPreviewManifestBySrc[src.trim()];
-  if (exact && typeof exact === "object" && typeof exact.src === "string" && exact.src.trim()) {
+  if (exact && typeof exact === "object") {
     return exact;
   }
   return null;
 }
 
 function getMediaPreviewSrcByMediaSrc(src) {
-  const preview = getMediaPreviewBySrc(src);
-  return typeof preview?.src === "string" && preview.src.trim() ? preview.src.trim() : "";
+  return "";
 }
 
 function getMediaThumbSrcByMediaSrc(src) {
-  const preview = getMediaPreviewBySrc(src);
-  return typeof preview?.thumbSrc === "string" && preview.thumbSrc.trim() ? preview.thumbSrc.trim() : "";
+  return "";
 }
 
 function getMobileMediaSrcByMediaSrc(src) {
-  const preview = getMediaPreviewBySrc(src);
-  return typeof preview?.mobileSrc === "string" && preview.mobileSrc.trim() ? preview.mobileSrc.trim() : "";
-}
-
-function getPreferredGraphProxySrc(entry) {
-  if (!entry || typeof entry !== "object") {
-    return "";
-  }
-  if (
-    isMobileDeepProjectLayoutMode() &&
-    typeof entry.mobileSrc === "string" &&
-    entry.mobileSrc.trim()
-  ) {
-    return entry.mobileSrc.trim();
-  }
-  return typeof entry.src === "string" ? entry.src.trim() : "";
+  return "";
 }
 
 function isMobileViewport() {
@@ -1610,15 +2104,13 @@ function isMobileViewport() {
 }
 
 function isMobileMediaMode() {
-  if (isMobileViewport()) {
+  return isMobileDeviceLike();
+}
+
+function isMobileDeviceLike() {
+  if (isIosLikeDevice()) {
     return true;
   }
-  const viewportWidth = state.stageWidth || stage.clientWidth || window.innerWidth || 0;
-  const viewportHeight = state.stageHeight || stage.clientHeight || window.innerHeight || 0;
-  const shortestViewportSide = Math.min(
-    viewportWidth || Number.POSITIVE_INFINITY,
-    viewportHeight || Number.POSITIVE_INFINITY
-  );
   const shortestScreenSide =
     typeof window.screen === "object"
       ? Math.min(Number(window.screen.width) || Number.POSITIVE_INFINITY, Number(window.screen.height) || Number.POSITIVE_INFINITY)
@@ -1626,15 +2118,58 @@ function isMobileMediaMode() {
   const coarsePointer =
     typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
   const hasTouch = Number(navigator.maxTouchPoints) > 0 || "ontouchstart" in window;
-  return (coarsePointer || hasTouch) && Math.min(shortestViewportSide, shortestScreenSide) <= MOBILE_TITLE_BREAKPOINT;
+  return (coarsePointer || hasTouch) && shortestScreenSide <= MOBILE_TITLE_BREAKPOINT;
+}
+
+function shouldDisableHeadWidget() {
+  return DISABLE_HEAD_WIDGET || HEAD_RENDERER_OFF_MODES.has(HEAD_RENDERER_MODE);
+}
+
+function shouldUseHeadStaticSnapshot() {
+  if (shouldDisableHeadWidget()) {
+    return false;
+  }
+  if (HEAD_RENDERER_STATIC_MODES.has(HEAD_RENDERER_MODE)) {
+    return true;
+  }
+  return false;
+}
+
+function shouldRenderHeadWithGraphRenderer() {
+  return false;
+}
+
+function getHeadRuntimeMode() {
+  if (shouldDisableHeadWidget()) {
+    return "off";
+  }
+  if (headUsesGraphRenderer) {
+    return "shared-webgl";
+  }
+  if (headStaticSnapshotActive || shouldUseHeadStaticSnapshot()) {
+    return "static";
+  }
+  return "webgl";
 }
 
 function shouldDisableVideoPlayback() {
-  return DISABLE_ALL_VIDEO_MEDIA || (DISABLE_MOBILE_VIDEO_MEDIA && isMobileMediaMode());
+  return DISABLE_ALL_VIDEO_MEDIA || (DISABLE_MOBILE_VIDEO_MEDIA && isMobileDeviceLike());
 }
 
 function shouldHideMotionMediaOnMobile(src) {
-  return HIDE_MOBILE_MOTION_MEDIA && isMobileMediaMode() && isMotionMediaSrc(src);
+  return HIDE_MOBILE_MOTION_MEDIA && isMobileDeviceLike() && isMotionMediaSrc(src);
+}
+
+function shouldRenderDesktopGraphVideo(src) {
+  return USE_WEBGL_GRAPH_MEDIA && isVideoMediaSrc(src);
+}
+
+function projectHasPlayableVideoMedia(project) {
+  return Array.isArray(project?.media) && project.media.some((media) => isVideoMediaSrc(media?.src));
+}
+
+function shouldActivateDesktopGraphVideo() {
+  return USE_WEBGL_GRAPH_MEDIA && state.viewZoom >= LOD_FAR;
 }
 
 function shouldUseMobileBoundedFullMedia() {
@@ -1642,8 +2177,7 @@ function shouldUseMobileBoundedFullMedia() {
 }
 
 function getVideoPosterSrcByMediaSrc(src) {
-  const proxy = getGraphMediaProxyBySrc(src);
-  return typeof proxy?.posterSrc === "string" && proxy.posterSrc.trim() ? proxy.posterSrc.trim() : "";
+  return "";
 }
 
 function applyKnownDimensionsToProjectMedia(project) {
@@ -1701,6 +2235,7 @@ function flushMediaResizeRelayout() {
     return;
   }
   clearDeepProjectLayoutCache();
+  clearPhysicalFilterLayoutCache();
 
   let changedBaseModel = false;
   const slugs = [...pendingMediaResizeSlugs];
@@ -1763,6 +2298,72 @@ function tryAutoplayProjectMediaVideo(videoElement) {
   }
 }
 
+function pauseAndUnloadDesktopGraphVideo(videoElement) {
+  if (!(videoElement instanceof HTMLVideoElement)) {
+    return false;
+  }
+  if (!videoElement.hasAttribute("src")) return false;
+  try {
+    videoElement.pause();
+  } catch (_error) {
+    // no-op
+  }
+  videoElement.removeAttribute("src");
+  videoElement.load();
+  videoElement.dataset.mediaHydrated = "false";
+  return true;
+}
+
+function hydrateDesktopGraphVideo(videoElement) {
+  if (!(videoElement instanceof HTMLVideoElement)) {
+    return false;
+  }
+  const src = (
+    videoElement.dataset.deferredSrc ||
+    videoElement.dataset.mediaSrc ||
+    videoElement.getAttribute("src") ||
+    ""
+  ).trim();
+  if (!src || videoElement.dataset.mediaHydrated === "true") return false;
+  videoElement.dataset.mediaHydrated = "true";
+  videoElement.src = src;
+  videoElement.preload = "auto";
+  if (typeof videoElement.load === "function") {
+    videoElement.load();
+  }
+  if (videoElement.readyState >= 1 && videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+    const slug = videoElement.dataset.projectSlug || "";
+    const mediaIndex = Number.parseInt(videoElement.dataset.mediaIndex || "0", 10);
+    handleProjectMediaElementLoad(slug, mediaIndex, videoElement);
+  }
+  tryAutoplayProjectMediaVideo(videoElement);
+  return true;
+}
+
+function syncDesktopGraphVideoPlayback(items) {
+  if (!USE_WEBGL_GRAPH_MEDIA) {
+    return;
+  }
+  const eligible = new Set();
+  if (shouldActivateDesktopGraphVideo() && !shouldDisableVideoPlayback()) {
+    const bounds = getCurrentViewWorldBounds(96);
+    for (const item of items) {
+      const onScreen =
+        item.x + item.width / 2 >= bounds.minX && item.x - item.width / 2 <= bounds.maxX &&
+        item.y + item.height / 2 >= bounds.minY && item.y - item.height / 2 <= bounds.maxY;
+      if (item.isVideo && onScreen) eligible.add(item.key);
+    }
+  }
+  for (const videoElement of world.querySelectorAll("video.project-media.is-video")) {
+    const key = `${videoElement.dataset.projectSlug}:${videoElement.dataset.mediaIndex}`;
+    if (eligible.has(key)) {
+      hydrateDesktopGraphVideo(videoElement);
+    } else {
+      pauseAndUnloadDesktopGraphVideo(videoElement);
+    }
+  }
+}
+
 function hydrateDeferredProjectMediaElement(slug, mediaIndex, mediaElement) {
   if (USE_WEBGL_GRAPH_MEDIA) {
     return false;
@@ -1780,7 +2381,7 @@ function hydrateDeferredProjectMediaElement(slug, mediaIndex, mediaElement) {
 
   if (mediaElement instanceof HTMLVideoElement) {
     if (shouldDisableVideoPlayback()) {
-      if (!setVideoElementToPreviewPosterOnly(mediaElement) && !setVideoElementToPosterOnly(mediaElement)) {
+      if (!setVideoElementToPreviewPosterOnly(mediaElement)) {
         clearVideoElementPlaybackSource(mediaElement);
       }
       return true;
@@ -1791,29 +2392,9 @@ function hydrateDeferredProjectMediaElement(slug, mediaIndex, mediaElement) {
       return true;
     }
 
-    if (shouldUsePosterOnlyVideoProxy(mediaElement)) {
-      const posterSrc = getMediaElementProxyPosterSrc(mediaElement);
-      mediaElement.dataset.videoPosterOnly = "true";
-      if (posterSrc) {
-        mediaElement.poster = posterSrc;
-      }
-      try {
-        mediaElement.pause();
-      } catch (_error) {
-        // no-op
-      }
-      mediaElement.removeAttribute("src");
-      mediaElement.src = "";
-      mediaElement.preload = "none";
-      if (typeof mediaElement.load === "function") {
-        mediaElement.load();
-      }
-      return true;
-    }
-
     mediaElement.dataset.videoPosterOnly = "false";
-    mediaElement.src = mediaElement.dataset.proxyActive === "true" ? getResolvedMediaElementProxySrc(mediaElement) || deferredSrc : deferredSrc;
-    mediaElement.preload = getMediaElementProxySrc(mediaElement) ? "auto" : "metadata";
+    mediaElement.src = deferredSrc;
+    mediaElement.preload = "metadata";
     if (typeof mediaElement.load === "function") {
       mediaElement.load();
     }
@@ -1822,10 +2403,7 @@ function hydrateDeferredProjectMediaElement(slug, mediaIndex, mediaElement) {
       tryAutoplayProjectMediaVideo(mediaElement);
     }
   } else {
-    setImageElementToDirectSource(
-      mediaElement,
-      mediaElement.dataset.proxyActive === "true" ? getResolvedMediaElementProxySrc(mediaElement) || deferredSrc : deferredSrc
-    );
+    setImageElementToDirectSource(mediaElement, deferredSrc);
     if (mediaElement.complete && mediaElement.naturalWidth > 0 && mediaElement.naturalHeight > 0) {
       handleProjectMediaElementLoad(slug, mediaIndex, mediaElement);
     }
@@ -2152,18 +2730,6 @@ function unobserveMediaElement(mediaElement) {
   }
 }
 
-function getMediaElementProxySrc(mediaElement) {
-  return typeof mediaElement?.dataset?.proxySrc === "string" ? mediaElement.dataset.proxySrc.trim() : "";
-}
-
-function getMediaElementProxyPosterSrc(mediaElement) {
-  return typeof mediaElement?.dataset?.proxyPosterSrc === "string" ? mediaElement.dataset.proxyPosterSrc.trim() : "";
-}
-
-function getMediaElementProxyMatte(mediaElement) {
-  return typeof mediaElement?.dataset?.proxyMatte === "string" ? mediaElement.dataset.proxyMatte.trim().toLowerCase() : "";
-}
-
 function getMediaElementPreviewSrc(mediaElement) {
   return typeof mediaElement?.dataset?.previewSrc === "string" ? mediaElement.dataset.previewSrc.trim() : "";
 }
@@ -2187,14 +2753,6 @@ function getMediaElementFullSrc(mediaElement) {
   return typeof mediaElement?.dataset?.mediaSrc === "string" ? mediaElement.dataset.mediaSrc.trim() : "";
 }
 
-function mediaElementUsesProxySource(mediaElement) {
-  const proxySrc = getMediaElementProxySrc(mediaElement);
-  if (!proxySrc) {
-    return false;
-  }
-  return mediaElement?.dataset?.proxyActive === "true";
-}
-
 function mediaElementUsesPreviewSource(mediaElement) {
   const previewSrc = getMediaElementPreviewSrc(mediaElement);
   if (!previewSrc) {
@@ -2211,156 +2769,6 @@ function mediaElementUsesMobileSource(mediaElement) {
   return mediaElement?.dataset?.mobileActive === "true";
 }
 
-function getResolvedMediaElementProxySrc(mediaElement) {
-  const proxySrc = getMediaElementProxySrc(mediaElement);
-  if (!proxySrc) {
-    return "";
-  }
-  return cleanedBlackMatteProxyUrlBySrc.get(proxySrc) || proxySrc;
-}
-
-function shouldUsePosterOnlyVideoProxy(mediaElement) {
-  return (
-    mediaElement instanceof HTMLVideoElement &&
-    Boolean(state.deepProjectSlug) &&
-    isMobileDeepProjectLayoutMode() &&
-    Boolean(getMediaElementProxyPosterSrc(mediaElement))
-  );
-}
-
-function getMediaProxyPixelIndex(width, x, y) {
-  return (y * width + x) * 4;
-}
-
-function isBlackMatteRgbaPixel(data, width, x, y) {
-  const index = getMediaProxyPixelIndex(width, x, y);
-  const alpha = data[index + 3];
-  if (alpha < 180) {
-    return false;
-  }
-  const r = data[index];
-  const g = data[index + 1];
-  const b = data[index + 2];
-  const luma = r * 0.2126 + g * 0.7152 + b * 0.0722;
-  return luma <= 20 && Math.max(r, g, b) <= 36;
-}
-
-function looksLikeBlackMatteProxyImage(imageElement) {
-  if (!(imageElement instanceof HTMLImageElement) || imageElement.naturalWidth <= 0 || imageElement.naturalHeight <= 0) {
-    return false;
-  }
-  if (getMediaElementProxyMatte(imageElement) === "black") {
-    return true;
-  }
-
-  const canvas = document.createElement("canvas");
-  canvas.width = 5;
-  canvas.height = 5;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) {
-    return false;
-  }
-
-  ctx.drawImage(imageElement, 0, 0, 5, 5);
-  const { data } = ctx.getImageData(0, 0, 5, 5);
-  const pixels = [];
-  for (let index = 0; index <= data.length - 4; index += 4) {
-    pixels.push({
-      r: data[index],
-      g: data[index + 1],
-      b: data[index + 2],
-      a: data[index + 3]
-    });
-  }
-  const corners = [pixels[0], pixels[4], pixels[20], pixels[24]];
-  const informativeInsidePixels = pixels.filter((_, index) => ![0, 4, 20, 24].includes(index)).filter((pixel) => {
-    const luma = pixel.r * 0.2126 + pixel.g * 0.7152 + pixel.b * 0.0722;
-    return pixel.a >= 32 && (luma >= 18 || pixel.r >= 18 || pixel.g >= 18 || pixel.b >= 18);
-  }).length;
-  const darkOpaqueCorners = corners.filter((pixel) => {
-    const luma = pixel.r * 0.2126 + pixel.g * 0.7152 + pixel.b * 0.0722;
-    return pixel.a >= 250 && luma <= 12;
-  }).length;
-  return darkOpaqueCorners >= 3 && informativeInsidePixels >= 2;
-}
-
-function createBlackMatteCleanedProxyUrl(imageElement) {
-  if (!(imageElement instanceof HTMLImageElement) || imageElement.naturalWidth <= 0 || imageElement.naturalHeight <= 0) {
-    return Promise.resolve("");
-  }
-
-  const width = imageElement.naturalWidth;
-  const height = imageElement.naturalHeight;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) {
-    return Promise.resolve("");
-  }
-
-  ctx.drawImage(imageElement, 0, 0, width, height);
-  let imageData;
-  try {
-    imageData = ctx.getImageData(0, 0, width, height);
-  } catch (_error) {
-    return Promise.resolve("");
-  }
-
-  const { data } = imageData;
-  const visited = new Uint8Array(width * height);
-  const queueX = new Int32Array(width * height);
-  const queueY = new Int32Array(width * height);
-  let head = 0;
-  let tail = 0;
-
-  const enqueue = (x, y) => {
-    if (x < 0 || y < 0 || x >= width || y >= height) {
-      return;
-    }
-    const visitIndex = y * width + x;
-    if (visited[visitIndex] || !isBlackMatteRgbaPixel(data, width, x, y)) {
-      return;
-    }
-    visited[visitIndex] = 1;
-    queueX[tail] = x;
-    queueY[tail] = y;
-    tail += 1;
-  };
-
-  for (let x = 0; x < width; x += 1) {
-    enqueue(x, 0);
-    enqueue(x, height - 1);
-  }
-  for (let y = 0; y < height; y += 1) {
-    enqueue(0, y);
-    enqueue(width - 1, y);
-  }
-
-  while (head < tail) {
-    const x = queueX[head];
-    const y = queueY[head];
-    head += 1;
-    const dataIndex = getMediaProxyPixelIndex(width, x, y);
-    data[dataIndex + 3] = 0;
-    enqueue(x - 1, y);
-    enqueue(x + 1, y);
-    enqueue(x, y - 1);
-    enqueue(x, y + 1);
-  }
-
-  ctx.putImageData(imageData, 0, 0);
-  return new Promise((resolve) => {
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        resolve("");
-        return;
-      }
-      resolve(URL.createObjectURL(blob));
-    }, "image/png");
-  });
-}
-
 function revokeObjectUrl(objectUrl) {
   if (
     typeof objectUrl !== "string" ||
@@ -2375,39 +2783,6 @@ function revokeObjectUrl(objectUrl) {
   } catch (_error) {
     // Browser may already have released it.
   }
-}
-
-function rememberCleanedBlackMatteProxyUrl(proxySrc, objectUrl) {
-  if (!proxySrc || !objectUrl) {
-    return;
-  }
-
-  const previous = cleanedBlackMatteProxyUrlBySrc.get(proxySrc);
-  if (previous && previous !== objectUrl) {
-    revokeObjectUrl(previous);
-  }
-  if (previous) {
-    cleanedBlackMatteProxyUrlBySrc.delete(proxySrc);
-  }
-
-  cleanedBlackMatteProxyUrlBySrc.set(proxySrc, objectUrl);
-  while (cleanedBlackMatteProxyUrlBySrc.size > CLEANED_BLACK_MATTE_PROXY_CACHE_LIMIT) {
-    const oldestKey = cleanedBlackMatteProxyUrlBySrc.keys().next().value;
-    if (!oldestKey) {
-      break;
-    }
-    const oldestUrl = cleanedBlackMatteProxyUrlBySrc.get(oldestKey);
-    cleanedBlackMatteProxyUrlBySrc.delete(oldestKey);
-    revokeObjectUrl(oldestUrl);
-  }
-}
-
-function clearCleanedBlackMatteProxyCache() {
-  for (const objectUrl of cleanedBlackMatteProxyUrlBySrc.values()) {
-    revokeObjectUrl(objectUrl);
-  }
-  cleanedBlackMatteProxyUrlBySrc.clear();
-  pendingBlackMatteProxyJobsBySrc.clear();
 }
 
 function revokeMediaElementRuntimeImageObjectUrl(mediaElement) {
@@ -2524,74 +2899,6 @@ function setImageElementToRevocableRuntimeSource(mediaElement, src) {
   return true;
 }
 
-function queueBlackMatteProxyCleanup(mediaElement) {
-  if (!(mediaElement instanceof HTMLImageElement)) {
-    return;
-  }
-  if (isMobileMediaMode()) {
-    return;
-  }
-  const proxySrc = getMediaElementProxySrc(mediaElement);
-  if (!proxySrc || mediaElement.dataset.proxyActive !== "true") {
-    return;
-  }
-
-  const cachedUrl = cleanedBlackMatteProxyUrlBySrc.get(proxySrc);
-  const currentSrc = typeof mediaElement.currentSrc === "string" && mediaElement.currentSrc.trim() ? mediaElement.currentSrc : mediaElement.src || "";
-  if (cachedUrl) {
-    if (currentSrc !== cachedUrl) {
-      mediaElement.src = cachedUrl;
-    }
-    return;
-  }
-  if (!looksLikeBlackMatteProxyImage(mediaElement)) {
-    return;
-  }
-  if (pendingBlackMatteProxyJobsBySrc.has(proxySrc) || !mediaElement.complete || mediaElement.naturalWidth <= 0 || mediaElement.naturalHeight <= 0) {
-    return;
-  }
-
-  const job = createBlackMatteCleanedProxyUrl(mediaElement)
-    .then((objectUrl) => {
-      if (!objectUrl) {
-        return;
-      }
-      rememberCleanedBlackMatteProxyUrl(proxySrc, objectUrl);
-      if (
-        mediaElement.isConnected &&
-        mediaElement.dataset.proxyActive === "true" &&
-        getMediaElementProxySrc(mediaElement) === proxySrc &&
-        (mediaElement.currentSrc || mediaElement.src || "") !== objectUrl
-      ) {
-        mediaElement.src = objectUrl;
-      }
-    })
-    .catch(() => {})
-    .finally(() => {
-      pendingBlackMatteProxyJobsBySrc.delete(proxySrc);
-    });
-
-  pendingBlackMatteProxyJobsBySrc.set(proxySrc, job);
-}
-
-function setVideoElementToPosterOnly(videoElement) {
-  if (!(videoElement instanceof HTMLVideoElement)) {
-    return false;
-  }
-  const posterSrc = getMediaElementProxyPosterSrc(videoElement);
-  if (!posterSrc) {
-    return false;
-  }
-
-  videoElement.dataset.proxyActive = "true";
-  videoElement.dataset.previewActive = "false";
-  videoElement.dataset.mobileActive = "false";
-  videoElement.dataset.videoPosterOnly = "true";
-  videoElement.poster = posterSrc;
-  clearVideoElementPlaybackSource(videoElement);
-  return true;
-}
-
 function clearVideoElementPlaybackSource(videoElement) {
   if (!(videoElement instanceof HTMLVideoElement)) {
     return false;
@@ -2620,42 +2927,10 @@ function setVideoElementToPreviewPosterOnly(videoElement) {
   }
 
   videoElement.dataset.previewActive = "true";
-  videoElement.dataset.proxyActive = "false";
   videoElement.dataset.mobileActive = "false";
   videoElement.dataset.videoPosterOnly = "true";
   videoElement.poster = previewSrc;
   return clearVideoElementPlaybackSource(videoElement);
-}
-
-function demoteMediaElementToProxy(mediaElement) {
-  if (!mediaElement) {
-    return false;
-  }
-  const proxySrc = getMediaElementProxySrc(mediaElement);
-  if (!proxySrc || mediaElementUsesProxySource(mediaElement)) {
-    return false;
-  }
-
-  if (shouldUsePosterOnlyVideoProxy(mediaElement)) {
-    return setVideoElementToPosterOnly(mediaElement);
-  }
-
-  mediaElement.dataset.proxyActive = "true";
-  mediaElement.dataset.previewActive = "false";
-  mediaElement.dataset.mobileActive = "false";
-  mediaElement.dataset.videoPosterOnly = "false";
-  if (mediaElement instanceof HTMLImageElement) {
-    invalidateMediaElementRuntimeImageObjectUrl(mediaElement);
-  }
-  mediaElement.src = getResolvedMediaElementProxySrc(mediaElement) || proxySrc;
-  if (mediaElement instanceof HTMLVideoElement) {
-    mediaElement.preload = "auto";
-    if (typeof mediaElement.load === "function") {
-      mediaElement.load();
-    }
-    tryAutoplayProjectMediaVideo(mediaElement);
-  }
-  return true;
 }
 
 function demoteMediaElementToPreview(mediaElement) {
@@ -2667,7 +2942,6 @@ function demoteMediaElementToPreview(mediaElement) {
     return false;
   }
 
-  mediaElement.dataset.proxyActive = "false";
   mediaElement.dataset.previewActive = "true";
   mediaElement.dataset.mobileActive = "false";
   if (mediaElement instanceof HTMLVideoElement) {
@@ -2679,9 +2953,6 @@ function demoteMediaElementToPreview(mediaElement) {
 }
 
 function demoteMediaElementToLightweightSource(mediaElement) {
-  if (demoteMediaElementToProxy(mediaElement)) {
-    return true;
-  }
   return demoteMediaElementToPreview(mediaElement);
 }
 
@@ -2694,7 +2965,6 @@ function setMediaElementToMobileSource(mediaElement, { trackPromotion = false } 
     return false;
   }
   if (mediaElement instanceof HTMLVideoElement) {
-    mediaElement.dataset.proxyActive = "false";
     mediaElement.dataset.previewActive = "false";
     mediaElement.dataset.mobileActive = "true";
     mediaElement.dataset.videoPosterOnly = "true";
@@ -2711,7 +2981,6 @@ function setMediaElementToMobileSource(mediaElement, { trackPromotion = false } 
       mediaElement.dataset.runtimeObjectUrl &&
       (mediaElement.currentSrc || mediaElement.src || "") === mediaElement.dataset.runtimeObjectUrl)
   ) {
-    mediaElement.dataset.proxyActive = "false";
     mediaElement.dataset.previewActive = "false";
     mediaElement.dataset.mobileActive = "true";
     mediaElement.dataset.videoPosterOnly = "false";
@@ -2721,7 +2990,6 @@ function setMediaElementToMobileSource(mediaElement, { trackPromotion = false } 
     return false;
   }
 
-  mediaElement.dataset.proxyActive = "false";
   mediaElement.dataset.previewActive = "false";
   mediaElement.dataset.mobileActive = "true";
   mediaElement.dataset.videoPosterOnly = "false";
@@ -2740,9 +3008,8 @@ function setMediaElementToFullSource(mediaElement, { trackPromotion = false } = 
     return false;
   }
   const fullSrc = getMediaElementFullSrc(mediaElement);
-  const proxySrc = getMediaElementProxySrc(mediaElement);
   const previewSrc = getMediaElementPreviewSrc(mediaElement);
-  if (!fullSrc || (!proxySrc && !previewSrc)) {
+  if (!fullSrc || !previewSrc) {
     return false;
   }
   if (shouldUseMobileBoundedFullMedia() && getMediaElementMobileSrc(mediaElement)) {
@@ -2755,7 +3022,6 @@ function setMediaElementToFullSource(mediaElement, { trackPromotion = false } = 
     return false;
   }
   if (getMediaSrcKey(fullSrc) === getMediaSrcKey(mediaElement.currentSrc || mediaElement.src || "")) {
-    mediaElement.dataset.proxyActive = "false";
     mediaElement.dataset.previewActive = "false";
     mediaElement.dataset.mobileActive = "false";
     mediaElement.dataset.videoPosterOnly = "false";
@@ -2768,7 +3034,6 @@ function setMediaElementToFullSource(mediaElement, { trackPromotion = false } = 
     return false;
   }
 
-  mediaElement.dataset.proxyActive = "false";
   mediaElement.dataset.previewActive = "false";
   mediaElement.dataset.mobileActive = "false";
   mediaElement.dataset.videoPosterOnly = "false";
@@ -2834,36 +3099,6 @@ function promoteMediaElementToFullSource(mediaElement) {
   return setMediaElementToFullSource(mediaElement, { trackPromotion: true });
 }
 
-function setNodeMediaProxyMode(slug, useProxy) {
-  if (USE_WEBGL_GRAPH_MEDIA) {
-    return false;
-  }
-  if (!slug) {
-    return false;
-  }
-  const node = nodeBySlug.get(slug);
-  if (!node) {
-    return false;
-  }
-
-  let changed = false;
-  for (const mediaElement of node.querySelectorAll(".project-media")) {
-    if (!getMediaElementProxySrc(mediaElement)) {
-      continue;
-    }
-    if (useProxy) {
-      if (demoteMediaElementToProxy(mediaElement)) {
-        changed = true;
-      }
-      continue;
-    }
-    if (setMediaElementToFullSource(mediaElement)) {
-      changed = true;
-    }
-  }
-  return changed;
-}
-
 function observeDeepNodeMedia(slug) {
   if (!slug) {
     return false;
@@ -2893,7 +3128,6 @@ function handleProjectMediaElementLoad(slug, mediaIndex, mediaElement) {
   }
 
   if (
-    mediaElementUsesProxySource(mediaElement) ||
     mediaElementUsesPreviewSource(mediaElement) ||
     mediaElementUsesMobileSource(mediaElement)
   ) {
@@ -2918,7 +3152,7 @@ function handleProjectMediaElementLoad(slug, mediaIndex, mediaElement) {
 
   const targetMedia = project.media[mediaIndex];
   const src = targetMedia?.src || mediaElement.currentSrc || mediaElement.src;
-  const key = getMediaSrcKey(src);
+  const key = fileGraph.fileForSource(src)?.id || fileIdFromSource(src);
   if (!key) {
     return;
   }
@@ -2953,25 +3187,15 @@ function getContentItemSource(item) {
 }
 
 function contentItemMatchesAnySourceMedia(item, sourceMediaList) {
-  const itemKey = getMediaSrcKey(getContentItemSource(item));
+  const itemKey = fileIdFromSource(getContentItemSource(item));
   if (!itemKey) {
     return false;
   }
-  return (Array.isArray(sourceMediaList) ? sourceMediaList : []).some((media) => getMediaSrcKey(media?.src) === itemKey);
+  return (Array.isArray(sourceMediaList) ? sourceMediaList : []).some((media) => fileIdFromSource(media?.src) === itemKey);
 }
 
 function getProjectContentItemBySrc(project, mediaSrc) {
-  const targetKey = getMediaSrcKey(mediaSrc);
-  if (!targetKey) {
-    return null;
-  }
-  const items = Array.isArray(project?.contentItems) ? project.contentItems : [];
-  for (const item of items) {
-    if (getMediaSrcKey(getContentItemSource(item)) === targetKey) {
-      return item;
-    }
-  }
-  return null;
+  return fileGraph.contentForSource(project?.contentItems, mediaSrc) || null;
 }
 
 function inferSourceMediaIndexFromItem(item, sourceMediaList, fallbackIndex = 0) {
@@ -2982,6 +3206,9 @@ function inferSourceMediaIndexFromItem(item, sourceMediaList, fallbackIndex = 0)
   if (Number.isFinite(Number(item?.sourceMediaIndex))) {
     return clamp(Math.round(Number(item.sourceMediaIndex)), 0, sourceMediaList.length - 1);
   }
+  const fileId = fileIdFromSource(getContentItemSource(item));
+  const sameFile = fileId ? sourceMediaList.findIndex((media) => fileIdFromSource(media.src) === fileId) : -1;
+  if (sameFile >= 0) return sameFile;
 
   const itemTokens = new Set(
     [
@@ -3015,25 +3242,14 @@ function inferSourceMediaIndexFromItem(item, sourceMediaList, fallbackIndex = 0)
 }
 
 function getContentChildSlugs(sourceSlug) {
-  if (!sourceSlug) {
-    return [];
-  }
   const children = contentModelSlugsBySource.get(sourceSlug);
-  if (!Array.isArray(children) || !children.length) {
-    return [];
-  }
-  const unique = [];
-  for (const slug of children) {
-    if (!slug || unique.includes(slug) || !modelBySlug.has(slug)) {
-      continue;
-    }
-    unique.push(slug);
-  }
-  return unique;
+  return children ? [...children] : [];
 }
 
 function refreshModelVisibility(type = state.activeType) {
+  viewportSceneIndex = null;
   let changed = false;
+  visibleModels = [];
   for (const model of modelBySlug.values()) {
     const visible = isModelVisibleForFilter(model, type);
     if (model.visible !== visible) {
@@ -3042,7 +3258,12 @@ function refreshModelVisibility(type = state.activeType) {
       model.renderY = Number.NaN;
     }
     model.visible = visible;
-    const node = nodeBySlug.get(model.slug);
+    if (visible) visibleModels.push(model);
+    const node = nodeBySlug.get(model.slug) || (
+      visible && USE_WEBGL_GRAPH_MEDIA && projectHasPlayableVideoMedia(getDisplayProject(model))
+        ? mountProjectNodeBySlug(model.slug, { videoOverlayOnly: true })
+        : null
+    );
     if (node) {
       node.classList.toggle("is-hidden", !visible);
     }
@@ -3454,6 +3675,10 @@ function undoHeadTuningChange() {
 }
 
 function loadHeadTuningFromStorage() {
+  if (!HEAD_TUNING_PANEL_ENABLED) {
+    Object.assign(headTuning, HEAD_TUNING_DEFAULTS);
+    return;
+  }
   let loaded = null;
   try {
     loaded = window.localStorage.getItem(HEAD_TUNING_STORAGE_KEY);
@@ -3473,6 +3698,9 @@ function loadHeadTuningFromStorage() {
 }
 
 function saveHeadTuningToStorage() {
+  if (!HEAD_TUNING_PANEL_ENABLED) {
+    return;
+  }
   try {
     window.localStorage.setItem(HEAD_TUNING_STORAGE_KEY, JSON.stringify(headTuning));
   } catch (error) {
@@ -3566,6 +3794,9 @@ function saveHeadTuningUiToStorage() {
 
 function applyHeadRendererTuning() {
   if (!headRenderer || !headThreeLib) {
+    return;
+  }
+  if (headUsesGraphRenderer) {
     return;
   }
   headRenderer.toneMapping = headThreeLib.ACESFilmicToneMapping;
@@ -4445,6 +4676,7 @@ function updateHeadPointerTargetFromClient(
   const ny = clamp(nyScaled, Number(minY), Number(maxY));
   headPointerTargetX = nx;
   headPointerTargetY = ny;
+  markHeadNeedsRender();
 }
 
 function rememberHeadInputType(pointerType) {
@@ -4512,6 +4744,7 @@ function startHeadTouchAutoCenter() {
     return;
   }
   headTouchAutoCenterActive = true;
+  markHeadNeedsRender();
 }
 
 function onDocumentPointerMoveForHead(event) {
@@ -4605,7 +4838,121 @@ function setHeadClosingVisualState() {
   }, HEAD_POSE_DURATION_MS + 50);
 }
 
+function disposeHeadThreeScene({ preserveStaticSnapshot = false } = {}) {
+  for (const texture of headTextureCache.values()) {
+    texture?.dispose?.();
+  }
+  headTextureCache.clear();
+  if (headScene?.clear) {
+    headScene.clear();
+  }
+  if (headRenderer && !headUsesGraphRenderer) {
+    try {
+      headRenderer.dispose?.();
+      headRenderer.forceContextLoss?.();
+    } catch (_error) {
+      // Releasing the optional head renderer must never block the graph.
+    }
+    headRenderer.domElement?.remove?.();
+  }
+  headUsesGraphRenderer = false;
+  headScene = null;
+  headCamera = null;
+  headRenderer = null;
+  headModelRoot = null;
+  headRenderWidth = 0;
+  headRenderHeight = 0;
+  headRenderPixelRatio = 0;
+  headModelLoaded = false;
+  headPoseAnim = null;
+  headRaycaster = null;
+  headPointerNdc = null;
+  headModelBounds = null;
+  if (!preserveStaticSnapshot) {
+    headStaticSnapshotActive = false;
+  }
+  headCanvasHostEl?.classList.remove("is-shared-webgl-head");
+}
+
+function renderHeadPoseForStaticSnapshot() {
+  if (!headRenderer || !headScene || !headCamera) {
+    return false;
+  }
+  resizeHeadRendererToHost(true);
+  if (headModelRoot && headModelLoaded) {
+    const pose = getHeadPoseTargets();
+    headCurrentScale = pose.scale;
+    headCurrentY = pose.y;
+    headModelRoot.scale.setScalar(headCurrentScale);
+    headModelRoot.position.set(0, headCurrentY, 0);
+    headModelRoot.rotation.y = 0;
+    headModelRoot.rotation.x = state.headModalOpen ? 0 : -0.1;
+  }
+  renderHeadScene();
+  headNeedsRender = false;
+  return true;
+}
+
+function activateHeadStaticSnapshot({ force = false, reason = "head-static-snapshot" } = {}) {
+  if ((!force && !shouldUseHeadStaticSnapshot()) || !headRenderer?.domElement || !headCanvasHostEl) {
+    return false;
+  }
+  try {
+    if (!renderHeadPoseForStaticSnapshot()) {
+      return false;
+    }
+    const dataUrl = headRenderer.domElement.toDataURL("image/png");
+    if (!dataUrl || dataUrl === "data:,") {
+      return false;
+    }
+    const snapshot = document.createElement("img");
+    snapshot.className = "head-static-snapshot";
+    snapshot.alt = "";
+    snapshot.decoding = "async";
+    snapshot.setAttribute("aria-hidden", "true");
+    snapshot.src = dataUrl;
+    headCanvasHostEl.textContent = "";
+    headCanvasHostEl.append(snapshot);
+    headStaticSnapshotActive = true;
+    disposeHeadThreeScene({ preserveStaticSnapshot: true });
+    return true;
+  } catch (error) {
+    console.warn("[head] static snapshot failed", error);
+    return false;
+  }
+}
+
+function disableHeadWidgetForMobileGraph() {
+  clearHeadClosingVisualState();
+  disposeHeadThreeScene();
+  state.headModalOpen = false;
+  headPressSession = null;
+  headPointerTargetX = 0;
+  headPointerTargetY = 0;
+  headPointerX = 0;
+  headPointerY = 0;
+  headTouchAutoCenterActive = false;
+  document.body.classList.remove("is-head-modal-open", "is-head-modal-closing");
+  if (headWidgetEl) {
+    headWidgetEl.hidden = true;
+    headWidgetEl.classList.remove("is-open");
+    headWidgetEl.setAttribute("aria-hidden", "true");
+    headWidgetEl.setAttribute("aria-pressed", "false");
+  }
+  if (headBackdropEl) {
+    headBackdropEl.setAttribute("aria-hidden", "true");
+  }
+  if (headCanvasHostEl) {
+    headCanvasHostEl.textContent = "";
+  }
+  headStaticSnapshotActive = false;
+}
+
 function setHeadModalOpen(nextOpen, { immediate = false } = {}) {
+  if (shouldDisableHeadWidget()) {
+    disableHeadWidgetForMobileGraph();
+    return;
+  }
   const open = Boolean(nextOpen);
   const changed = state.headModalOpen !== open;
   state.headModalOpen = open;
@@ -4675,8 +5022,9 @@ function isHeadHitAtClientPoint(clientX, clientY) {
   if (viewportWidth <= 0 || viewportHeight <= 0) {
     return false;
   }
-  headPointerNdc.x = (clientX / viewportWidth) * 2 - 1;
-  headPointerNdc.y = -(clientY / viewportHeight) * 2 + 1;
+  const view = headCamera.view?.enabled ? headCamera.view : null;
+  headPointerNdc.x = ((clientX - (view?.offsetX || 0)) / (view?.width || viewportWidth)) * 2 - 1;
+  headPointerNdc.y = -((clientY - (view?.offsetY || 0)) / (view?.height || viewportHeight)) * 2 + 1;
   headRaycaster.setFromCamera(headPointerNdc, headCamera);
   return headRaycaster.intersectObject(headModelRoot, true).length > 0;
 }
@@ -4794,12 +5142,31 @@ function resizeHeadRendererToHost(force = false) {
   }
   const width = Math.max(1, Math.round(window.innerWidth || headCanvasHostEl.clientWidth || 1));
   const height = Math.max(1, Math.round(window.innerHeight || headCanvasHostEl.clientHeight || 1));
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, DESKTOP_HEAD_MAX_PIXEL_RATIO);
+  if (headUsesGraphRenderer) {
+    if (!force && width === headRenderWidth && height === headRenderHeight) {
+      return false;
+    }
+    headRenderWidth = width;
+    headRenderHeight = height;
+    headRenderPixelRatio = 0;
+    headCamera.aspect = width / Math.max(1, height);
+    headCamera.updateProjectionMatrix();
+    headNeedsRender = true;
+    return true;
+  }
+  const pixelRatioCap = shouldUseHeadStaticSnapshot()
+    ? 1
+    : isMobileMediaMode()
+      ? MOBILE_HEAD_MAX_PIXEL_RATIO
+      : DESKTOP_HEAD_MAX_PIXEL_RATIO;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, pixelRatioCap);
+  const crop = Boolean(headModelLoaded && !state.headModalOpen && !headPoseAnim && !shouldUseHeadStaticSnapshot());
   if (
     !force &&
     width === headRenderWidth &&
     height === headRenderHeight &&
-    Math.abs(pixelRatio - headRenderPixelRatio) < 0.01
+    Math.abs(pixelRatio - headRenderPixelRatio) < 0.01 &&
+    Boolean(headCamera.view?.enabled) === crop
   ) {
     return false;
   }
@@ -4807,10 +5174,29 @@ function resizeHeadRendererToHost(force = false) {
   headRenderHeight = height;
   headRenderPixelRatio = pixelRatio;
   headRenderer.setPixelRatio(pixelRatio);
-  headRenderer.setSize(width, height, false);
+  const drawWidth = crop ? Math.min(360, width) : width;
+  const drawHeight = crop ? Math.min(260, height) : height;
+  const left = Math.floor((width - drawWidth) / 2);
+  const top = height - drawHeight;
+  headRenderer.setSize(drawWidth, drawHeight, false);
+  Object.assign(headRenderer.domElement.style, {
+    position: "absolute", left: `${left}px`, top: `${top}px`, width: `${drawWidth}px`, height: `${drawHeight}px`
+  });
   headCamera.aspect = width / Math.max(1, height);
-  headCamera.updateProjectionMatrix();
+  if (crop) headCamera.setViewOffset(width, height, left, top, drawWidth, drawHeight);
+  else headCamera.clearViewOffset();
   headNeedsRender = true;
+  return true;
+}
+
+function renderHeadScene() {
+  if (!headRenderer || !headScene || !headCamera) {
+    return false;
+  }
+  if (headUsesGraphRenderer) {
+    return Boolean(graphWebglMediaRenderer?.renderExternalScene?.(headScene, headCamera));
+  }
+  headRenderer.render(headScene, headCamera);
   return true;
 }
 
@@ -4818,16 +5204,32 @@ function configureHeadRendererPipeline(ThreeLib) {
   if (!headRenderer) {
     return;
   }
+  if (headUsesGraphRenderer) {
+    return;
+  }
 
-  headRenderer.physicallyCorrectLights = true;
+  if ("physicallyCorrectLights" in headRenderer) {
+    headRenderer.physicallyCorrectLights = true;
+  }
   headRenderer.toneMapping = ThreeLib.ACESFilmicToneMapping;
   headRenderer.toneMappingExposure = headTuning.toneMappingExposure;
   if ("outputColorSpace" in headRenderer && ThreeLib.SRGBColorSpace) {
     headRenderer.outputColorSpace = ThreeLib.SRGBColorSpace;
-  } else {
+  } else if ("outputEncoding" in headRenderer && ThreeLib.sRGBEncoding) {
     headRenderer.outputEncoding = ThreeLib.sRGBEncoding;
   }
   headRenderer.setClearColor(0x000000, 0);
+}
+
+function setHeadLegacyLinearColor(ThreeLib, color, hex) {
+  if (!color?.setHex) {
+    return;
+  }
+  if (ThreeLib?.LinearSRGBColorSpace) {
+    color.setHex(hex, ThreeLib.LinearSRGBColorSpace);
+  } else {
+    color.setHex(hex);
+  }
 }
 
 function setupHeadLightingRig(ThreeLib) {
@@ -4836,26 +5238,33 @@ function setupHeadLightingRig(ThreeLib) {
   }
 
   const ambientLight = new ThreeLib.AmbientLight(0xffffff, headTuning.ambientIntensity);
+  setHeadLegacyLinearColor(ThreeLib, ambientLight.color, 0xffffff);
   headScene.add(ambientLight);
 
   const hemisphereLight = new ThreeLib.HemisphereLight(0xfff5eb, 0xd7a57d, headTuning.hemisphereIntensity);
+  setHeadLegacyLinearColor(ThreeLib, hemisphereLight.color, 0xfff5eb);
+  setHeadLegacyLinearColor(ThreeLib, hemisphereLight.groundColor, 0xd7a57d);
   hemisphereLight.position.set(0, 3, 0);
   headScene.add(hemisphereLight);
 
   // Main key from side/top to avoid flat frontal lighting.
   const keyLight = new ThreeLib.DirectionalLight(0xffa96c, headTuning.keyLightIntensity);
+  setHeadLegacyLinearColor(ThreeLib, keyLight.color, 0xffa96c);
   keyLight.position.set(headTuning.keyLightPosX, headTuning.keyLightPosY, headTuning.keyLightPosZ);
   headScene.add(keyLight);
 
   const fillLight = new ThreeLib.DirectionalLight(0xffa96c, headTuning.fillLightIntensity);
+  setHeadLegacyLinearColor(ThreeLib, fillLight.color, 0xffa96c);
   fillLight.position.set(headTuning.fillLightPosX, headTuning.fillLightPosY, headTuning.fillLightPosZ);
   headScene.add(fillLight);
 
   const rimLight = new ThreeLib.PointLight(0xffaa6c, headTuning.rimLightIntensity, 48);
+  setHeadLegacyLinearColor(ThreeLib, rimLight.color, 0xffaa6c);
   rimLight.position.set(headTuning.rimLightPosX, headTuning.rimLightPosY, headTuning.rimLightPosZ);
   headScene.add(rimLight);
 
   const backLight = new ThreeLib.DirectionalLight(0xffa96c, headTuning.backLightIntensity);
+  setHeadLegacyLinearColor(ThreeLib, backLight.color, 0xffa96c);
   backLight.position.set(headTuning.backLightPosX, headTuning.backLightPosY, headTuning.backLightPosZ);
   headScene.add(backLight);
 
@@ -4983,7 +5392,7 @@ function getNeutralizedHeadTexture(ThreeLib, sourceMap) {
   texture.anisotropy = sourceMap.anisotropy;
   if ("colorSpace" in texture && ThreeLib.SRGBColorSpace) {
     texture.colorSpace = ThreeLib.SRGBColorSpace;
-  } else if ("encoding" in texture) {
+  } else if ("encoding" in texture && ThreeLib.sRGBEncoding) {
     texture.encoding = ThreeLib.sRGBEncoding;
   }
   texture.needsUpdate = true;
@@ -5020,7 +5429,7 @@ function tuneHeadModelMaterials(ThreeLib, root) {
       if (sourceMap) {
         if ("colorSpace" in sourceMap && ThreeLib.SRGBColorSpace) {
           sourceMap.colorSpace = ThreeLib.SRGBColorSpace;
-        } else if ("encoding" in sourceMap) {
+        } else if ("encoding" in sourceMap && ThreeLib.sRGBEncoding) {
           sourceMap.encoding = ThreeLib.sRGBEncoding;
         }
         if ("anisotropy" in sourceMap) {
@@ -5040,10 +5449,10 @@ function tuneHeadModelMaterials(ThreeLib, root) {
       }
 
       if ("color" in material && material.color?.setHex) {
-        material.color.setHex(headTuning.baseColorHex);
+        setHeadLegacyLinearColor(ThreeLib, material.color, headTuning.baseColorHex);
       }
       if ("emissive" in material && material.emissive?.setHex) {
-        material.emissive.setHex(headTuning.emissiveColorHex);
+        setHeadLegacyLinearColor(ThreeLib, material.emissive, headTuning.emissiveColorHex);
       }
       if ("emissiveIntensity" in material) {
         material.emissiveIntensity = headTuning.emissiveIntensity;
@@ -5067,8 +5476,9 @@ function initHeadThreeScene() {
   if (!headCanvasHostEl) {
     return;
   }
-  const ThreeLib = window.THREE;
-  if (!ThreeLib || typeof ThreeLib.WebGLRenderer !== "function" || typeof ThreeLib.GLTFLoader !== "function") {
+  headStaticSnapshotActive = false;
+  const ThreeLib = ThreeModule;
+  if (!ThreeLib || typeof ThreeLib.WebGLRenderer !== "function" || typeof GLTFLoader !== "function") {
     console.warn("[head] THREE/GLTFLoader not available");
     if (headWidgetEl) {
       headWidgetEl.hidden = true;
@@ -5083,20 +5493,27 @@ function initHeadThreeScene() {
   headRaycaster = new ThreeLib.Raycaster();
   headPointerNdc = new ThreeLib.Vector2();
 
-  headRenderer = new ThreeLib.WebGLRenderer({
-    antialias: true,
-    alpha: true,
-    powerPreference: "high-performance"
-  });
-  bindHeadRendererContextEvents();
-  configureHeadRendererPipeline(ThreeLib);
   headCanvasHostEl.textContent = "";
-  headCanvasHostEl.append(headRenderer.domElement);
+  headUsesGraphRenderer = shouldRenderHeadWithGraphRenderer();
+  if (headUsesGraphRenderer) {
+    headRenderer = graphWebglMediaRenderer.getRenderer();
+    headCanvasHostEl.classList.add("is-shared-webgl-head");
+  } else {
+    headCanvasHostEl.classList.remove("is-shared-webgl-head");
+    headRenderer = new ThreeLib.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: shouldUseHeadStaticSnapshot() ? "low-power" : "high-performance"
+    });
+    bindHeadRendererContextEvents();
+    configureHeadRendererPipeline(ThreeLib);
+    headCanvasHostEl.append(headRenderer.domElement);
+  }
   resizeHeadRendererToHost(true);
 
   setupHeadLightingRig(ThreeLib);
 
-  const loader = new ThreeLib.GLTFLoader();
+  const loader = new GLTFLoader();
   loader.load(
     HEAD_MODEL_SRC,
     (gltf) => {
@@ -5120,6 +5537,9 @@ function initHeadThreeScene() {
       headScene.add(headModelRoot);
       headModelLoaded = true;
       applyHeadTuning();
+      if (activateHeadStaticSnapshot()) {
+        return;
+      }
       markHeadNeedsRender();
     },
     undefined,
@@ -5173,7 +5593,49 @@ function shouldRunHeadFrame() {
   if (!headRenderer || !headScene || !headCamera || document.hidden || headWidgetEl?.hidden) {
     return false;
   }
-  return headNeedsRender || Boolean(headPoseAnim);
+  if (!state.headModalOpen && shouldYieldClosedHeadToMobileGraph()) {
+    return false;
+  }
+  return headNeedsRender || Boolean(headPoseAnim) || shouldRunHeadInteractiveFrame();
+}
+
+function shouldYieldClosedHeadToMobileGraph() {
+  if (!isMobileMediaMode() || !graphWebglMediaRenderer) {
+    return false;
+  }
+  if (headPoseAnim || headTouchAutoCenterActive) {
+    return false;
+  }
+  if (drag || pinch || state.stepPullActive || state.focusTrackActive) {
+    return true;
+  }
+  const cameraDelta = Math.hypot(state.targetX - state.viewX, state.targetY - state.viewY);
+  const zoomDelta = Math.abs(state.targetZoom - state.viewZoom);
+  return cameraDelta > 1.2 || zoomDelta > 0.0025 || graphDirtyFrames > 0;
+}
+
+function shouldRunHeadInteractiveFrame() {
+  if (!HEAD_INTERACTIVE_ROTATION_ENABLED || !headModelRoot || !headModelLoaded) {
+    return false;
+  }
+  if (headTouchAutoCenterActive) {
+    return true;
+  }
+  const pointerDelta = Math.hypot(headPointerTargetX - headPointerX, headPointerTargetY - headPointerY);
+  if (pointerDelta > 0.0005) {
+    return true;
+  }
+  const useMobileDynamics = shouldUseMobileHeadDynamics();
+  const baseRotationX = state.headModalOpen ? 0 : -0.1;
+  const gain = state.headModalOpen
+    ? (useMobileDynamics ? HEAD_ROTATION_GAIN_OPEN_MOBILE : HEAD_ROTATION_GAIN_OPEN_DESKTOP)
+    : (useMobileDynamics ? HEAD_ROTATION_GAIN_CLOSED_MOBILE : HEAD_ROTATION_GAIN_CLOSED_DESKTOP);
+  const targetRotationY = headPointerTargetX * gain;
+  const targetRotationX = baseRotationX + headPointerTargetY * gain;
+  return (
+    Math.abs((Number(headModelRoot.rotation?.x) || 0) - targetRotationX) > 0.0005 ||
+    Math.abs((Number(headModelRoot.rotation?.y) || 0) - targetRotationY) > 0.0005
+  );
 }
 
 function updateHeadWidgetFrame() {
@@ -5188,9 +5650,9 @@ function updateHeadWidgetFrame() {
   }
   const now = typeof performance !== "undefined" ? performance.now() : Date.now();
   headLastRenderTime = now;
-  resizeHeadRendererToHost();
   if (!headModelRoot || !headModelLoaded) {
-    headRenderer.render(headScene, headCamera);
+    resizeHeadRendererToHost();
+    renderHeadScene();
     headNeedsRender = false;
     return;
   }
@@ -5245,14 +5707,19 @@ function updateHeadWidgetFrame() {
     headModelRoot.rotation.x = baseRotationX;
   }
   headModelRoot.scale.setScalar(headCurrentScale);
+  resizeHeadRendererToHost();
   headModelRoot.position.set(0, headCurrentY, 0);
 
-  headRenderer.render(headScene, headCamera);
+  renderHeadScene();
   headNeedsRender = false;
 }
 
-function initHeadWidget({ startOpen = true } = {}) {
+function initHeadWidget() {
   if (!headWidgetEl || !headCanvasHostEl) {
+    return;
+  }
+  if (shouldDisableHeadWidget()) {
+    disableHeadWidgetForMobileGraph();
     return;
   }
   headWidgetEl.setAttribute("aria-hidden", "true");
@@ -5279,8 +5746,10 @@ function initHeadWidget({ startOpen = true } = {}) {
     headPointerTargetX = 0;
     headPointerTargetY = 0;
   });
-  setHeadModalOpen(Boolean(startOpen), { immediate: true });
-  initHeadThreeScene();
+  setHeadModalOpen(false, { immediate: true });
+  if (!headRenderer && !headStaticSnapshotActive) {
+    initHeadThreeScene();
+  }
 }
 
 function isMobileDeepProjectInfoMode() {
@@ -5357,25 +5826,22 @@ function runDeepProjectInfoLayoutSync() {
   }
   updateDeepProjectInfoCollapsedWidth();
   syncDeepProjectInfoTextTrim();
-  updateDeepProjectInfoMeasuredHeights();
+  updateDeepProjectInfoExpandedWidth();
 }
 
-function updateDeepProjectInfoMeasuredHeights() {
+function updateDeepProjectInfoExpandedWidth() {
   if (!deepProjectInfoEl || deepProjectInfoEl.hidden) {
     return;
   }
 
   if (!isMobileDeepProjectInfoMode()) {
     deepProjectInfoEl.style.removeProperty("--deep-info-expanded-inner-width");
-    deepProjectInfoEl.style.removeProperty("--deep-info-content-height");
-    deepProjectInfoEl.style.removeProperty("--deep-info-body-height");
     return;
   }
 
   const rootStyle = window.getComputedStyle(document.documentElement);
   const panelStyle = window.getComputedStyle(deepProjectInfoEl);
   const edgeOffset = Number.parseFloat(rootStyle.getPropertyValue("--deep-info-edge-offset")) || 0;
-  const textStackGap = Number.parseFloat(rootStyle.getPropertyValue("--text-stack-gap")) || 0;
   const safeLeft = Number.parseFloat(rootStyle.getPropertyValue("--safe-left")) || 0;
   const safeRight = Number.parseFloat(rootStyle.getPropertyValue("--safe-right")) || 0;
   const padLeft = Number.parseFloat(panelStyle.paddingLeft) || 0;
@@ -5387,29 +5853,6 @@ function updateDeepProjectInfoMeasuredHeights() {
     : Math.max(0, Math.min(maxDesktopWidth, viewportWidth - ((edgeOffset + safeLeft) + (edgeOffset + safeRight))));
   const expandedInnerWidth = Math.max(0, expandedOuterWidth - padLeft - padRight);
   deepProjectInfoEl.style.setProperty("--deep-info-expanded-inner-width", `${expandedInnerWidth}px`);
-
-  const metaEl = deepProjectInfoEl.querySelector(".deep-project-info-meta");
-  const bodyWrap = deepProjectInfoEl.querySelector(".deep-project-info-body-wrap");
-  const bodyInner = deepProjectInfoEl.querySelector(".deep-project-info-body-inner");
-
-  let bodyHeight = 0;
-  if (bodyInner instanceof HTMLElement) {
-    bodyHeight = Math.ceil(bodyInner.scrollHeight || bodyInner.getBoundingClientRect().height || 0);
-    deepProjectInfoEl.style.setProperty("--deep-info-body-height", `${Math.max(0, bodyHeight)}px`);
-  } else {
-    deepProjectInfoEl.style.removeProperty("--deep-info-body-height");
-  }
-
-  const metaHeight =
-    metaEl instanceof HTMLElement
-      ? Math.ceil(metaEl.scrollHeight || metaEl.getBoundingClientRect().height || 0)
-      : 0;
-  const bodyMarginTop =
-    bodyWrap instanceof HTMLElement
-      ? Number.parseFloat(window.getComputedStyle(bodyWrap).marginTop) || textStackGap
-      : 0;
-  const contentHeight = Math.max(0, metaHeight + (bodyHeight > 0 ? bodyMarginTop + bodyHeight : 0));
-  deepProjectInfoEl.style.setProperty("--deep-info-content-height", `${contentHeight}px`);
 }
 
 function scheduleDeepProjectInfoLayoutSync({ afterTransition = false } = {}) {
@@ -5509,6 +5952,7 @@ function setDeepProjectInfoExpanded(expanded) {
       toggle.textContent = next ? "(CLOSE)" : "(INFO)";
       toggle.setAttribute("aria-expanded", String(next));
     }
+    if (next) loadDeepCaseText(getDisplayProject(modelBySlug.get(state.deepProjectSlug)));
     renderDeepProjectBackButton(state.deepProjectSlug);
     if (isMobileMode) {
       runDeepProjectInfoLayoutSync();
@@ -5517,7 +5961,7 @@ function setDeepProjectInfoExpanded(expanded) {
       clearDeepProjectInfoTransitionSync();
       updateDeepProjectInfoCollapsedWidth();
       syncDeepProjectInfoTextTrim();
-      updateDeepProjectInfoMeasuredHeights();
+      updateDeepProjectInfoExpandedWidth();
     }
     return;
   }
@@ -5619,6 +6063,55 @@ function renderDeepProjectBackButton(projectSlug = null) {
   deepProjectBackBtn.setAttribute("aria-label", "Back");
 }
 
+function syncDeepInfoLinks(refresh = false) {
+  if (!deepProjectInfoEl || deepProjectInfoEl.hidden) return;
+  const overview = state.viewZoom < getOverviewStepMidZoom(getActiveOverviewHome().zoom);
+  if (!refresh && deepProjectInfoEl.classList.contains("is-overview") === overview) return;
+  deepProjectInfoEl.classList.toggle("is-overview", overview);
+  for (const link of deepProjectInfoEl.querySelectorAll("a")) {
+    if (overview && link.hasAttribute("href")) {
+      link.dataset.href = link.getAttribute("href");
+      link.removeAttribute("href");
+    } else if (!overview && link.dataset.href) {
+      link.href = link.dataset.href;
+      delete link.dataset.href;
+    }
+  }
+}
+
+async function loadDeepCaseText(project) {
+  if (!project?.hasCaseText) return;
+  const body = deepProjectInfoEl.querySelector(".deep-project-info-body-inner");
+  if (!body || body.dataset.caseText) return;
+  body.dataset.caseText = "loading";
+  try {
+    const url = new URL(`../assets/cases/${encodeURIComponent(project.slug)}.json`, import.meta.url);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { paragraphs, sections } = await response.json();
+    if (!body.isConnected || deepProjectInfoEl.dataset.projectSlug !== project.slug) return;
+    const fragment = document.createDocumentFragment();
+    const appendText = (text, isTitle = false) => {
+      const line = document.createElement(isTitle ? "h3" : "p");
+      line.className = "deep-project-info-body ui-text-line";
+      appendInlineMarkdownLinks(line, text);
+      fragment.append(line);
+    };
+    for (const paragraph of paragraphs) appendText(paragraph);
+    for (const section of sections) {
+      appendText(section.title, true);
+      for (const paragraph of section.paragraphs) appendText(paragraph);
+    }
+    if (fragment.childElementCount) body.replaceChildren(fragment);
+    syncDeepInfoLinks(true);
+    body.dataset.caseText = "loaded";
+    scheduleDeepProjectInfoLayoutSync();
+  } catch (error) {
+    delete body.dataset.caseText;
+    console.warn("[case] Could not load case text", project.slug, error);
+  }
+}
+
 function renderDeepProjectInfo(projectSlug = null) {
   if (!deepProjectInfoEl) {
     return;
@@ -5646,6 +6139,7 @@ function renderDeepProjectInfo(projectSlug = null) {
       toggleBtn.textContent = isExpanded ? "(CLOSE)" : "(INFO)";
       toggleBtn.setAttribute("aria-expanded", String(isExpanded));
     }
+    if (isExpanded) loadDeepCaseText(project);
     if (isMobileMode) {
       runDeepProjectInfoLayoutSync();
       scheduleDeepProjectInfoLayoutSync();
@@ -5653,7 +6147,7 @@ function renderDeepProjectInfo(projectSlug = null) {
       clearDeepProjectInfoTransitionSync();
       updateDeepProjectInfoCollapsedWidth();
       syncDeepProjectInfoTextTrim();
-      updateDeepProjectInfoMeasuredHeights();
+      updateDeepProjectInfoExpandedWidth();
     }
     return;
   }
@@ -5685,7 +6179,6 @@ function renderDeepProjectInfo(projectSlug = null) {
   toggle.textContent = isExpanded ? "(CLOSE)" : "(INFO)";
   toggle.setAttribute("aria-expanded", String(isExpanded));
   toggle.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
     event.stopPropagation();
   });
   toggle.addEventListener("click", (event) => {
@@ -5734,7 +6227,7 @@ function renderDeepProjectInfo(projectSlug = null) {
     }
     contentInner.append(meta);
   }
-  if (bodyParagraphs.length) {
+  if (bodyParagraphs.length || project.hasCaseText) {
     const bodyWrap = document.createElement("div");
     bodyWrap.className = "deep-project-info-body-wrap";
     const bodyInner = document.createElement("div");
@@ -5761,6 +6254,8 @@ function renderDeepProjectInfo(projectSlug = null) {
   deepProjectInfoEl.textContent = "";
   deepProjectInfoEl.append(fragment);
   deepProjectInfoEl.hidden = false;
+  syncDeepInfoLinks(true);
+  if (isExpanded) loadDeepCaseText(project);
   if (isMobileMode) {
     runDeepProjectInfoLayoutSync();
     scheduleDeepProjectInfoLayoutSync();
@@ -5768,7 +6263,7 @@ function renderDeepProjectInfo(projectSlug = null) {
     clearDeepProjectInfoTransitionSync();
     updateDeepProjectInfoCollapsedWidth();
     syncDeepProjectInfoTextTrim();
-    updateDeepProjectInfoMeasuredHeights();
+    updateDeepProjectInfoExpandedWidth();
   }
 }
 
@@ -5822,6 +6317,7 @@ function getDeepRootVirtualBounds(rootX, rootY, childCount = 0) {
 }
 
 function refreshDeepNodeClasses() {
+  stage.classList.toggle("has-deep-overview-titles", usesDeepOverviewTitles());
   for (const node of nodeBySlug.values()) {
     node.classList.remove("is-deep-root", "is-deep-item", "is-deep-root-media-hidden");
   }
@@ -5904,11 +6400,18 @@ function captureDeepSourceMediaAnchorsSnapshot(
   const mediaLayout = mediaLayoutBySlug.get(sourceSlug) || project?.media || [];
   const safeZoom = clamp(Number(referenceZoom) || MAX_ZOOM, MIN_ZOOM, MAX_ZOOM);
   const node = nodeBySlug.get(sourceSlug);
-  const mediaElements = node ? [...node.querySelectorAll(".project-media")] : [];
+  const mediaElementsByIndex = new Map(
+    node
+      ? [...node.querySelectorAll(".project-media")].map((mediaEl) => [
+          Number.parseInt(mediaEl.dataset.mediaIndex || "-1", 10),
+          mediaEl
+        ])
+      : []
+  );
   const anchors = [];
 
   for (const [index, media] of mediaLayout.entries()) {
-    const mediaEl = mediaElements[index];
+    const mediaEl = mediaElementsByIndex.get(index);
     const fromDOM = mediaEl ? getElementWorldCenter(mediaEl) : null;
     const fromLayout = getMediaWorldCenterAtZoom(sourceModel, index, safeZoom);
     const center = fromDOM || fromLayout;
@@ -6007,6 +6510,7 @@ function pickDeepAnchorIndexForContentModel(model, anchors, sourceSlug) {
 }
 
 function relayoutDeepProjectContent(sourceSlug) {
+  viewportSceneIndex = null;
   const sourceModel = modelBySlug.get(sourceSlug);
   if (!sourceModel) {
     return;
@@ -6031,8 +6535,22 @@ function relayoutDeepProjectContent(sourceSlug) {
   if (restoreDeepProjectLayoutFromCache(sourceSlug, childModels, rootAx, rootAy)) {
     return;
   }
+  if (previewKernel && childModels.length >= PACKED_SCENE_MIN_SIZE) {
+    const bounds = [getSceneModelLocalBounds(sourceModel), ...childModels.map((model) =>
+      getSceneModelLocalBounds(model, { includeNotes: true }))];
+    const [rootPosition, ...positions] = packScene(bounds, deepTargetAspectRatio);
+    for (const [index, model] of childModels.entries()) {
+      model.x = model.ax = model.bx = rootAx + positions[index].x - rootPosition.x;
+      model.y = model.ay = model.by = rootAy + positions[index].y - rootPosition.y;
+      model.renderX = Number.NaN;
+      model.renderY = Number.NaN;
+    }
+    storeDeepProjectLayoutInCache(sourceSlug, childModels, rootAx, rootAy);
+    return;
+  }
   const deepCollisionZoom = getCurrentMaxZoom();
   const hideRootMediaInDeep = shouldHideDeepRootMediaInDeepMode(sourceSlug);
+  const rootMedia = mediaLayoutBySlug.get(sourceSlug) || getDisplayProject(sourceModel)?.media;
   const rootObstacleBoxes = hideRootMediaInDeep ? [] : getDeepRootObstacleBoxes(sourceModel, deepCollisionZoom);
   const deepAnchorZoom = Number.isFinite(state.deepEntryZoom) ? state.deepEntryZoom : MAX_ZOOM;
   const anchors = getDeepSourceMediaAnchors(sourceModel, deepAnchorZoom);
@@ -6160,17 +6678,21 @@ function relayoutDeepProjectContent(sourceSlug) {
   );
 
   const deepLayoutZoom = deepCollisionZoom;
-  const rootMediaBounds = hideRootMediaInDeep
-    ? getDeepRootVirtualBounds(rootAx, rootAy, childModels.length)
-    : getModelMediaWorldBoundsAtZoom(sourceModel, deepLayoutZoom, {
+  // A case with no overview media has no central obstacle.
+  let rootMediaBounds = null;
+  if (rootMedia?.length) {
+    rootMediaBounds = hideRootMediaInDeep
+      ? getDeepRootVirtualBounds(rootAx, rootAy, childModels.length)
+      : getModelMediaWorldBoundsAtZoom(sourceModel, deepLayoutZoom, {
         useDeepScale: true,
         includeNotes: false
       }) || getModelFallbackWorldBoundsAtZoom(sourceModel, deepLayoutZoom);
-  const rootSize = {
+  }
+  const rootSize = rootMediaBounds ? {
     w: Math.max(1, (rootMediaBounds.maxX - rootMediaBounds.minX) * 0.5 + 10),
     h: Math.max(1, (rootMediaBounds.maxY - rootMediaBounds.minY) * 0.5 + 12)
-  };
-  for (let pass = 0; pass < (isMobileDeepLayout ? MOBILE_DEEP_LAYOUT_ROOT_GUARD_PASSES : 10); pass += 1) {
+  } : null;
+  for (let pass = 0; rootSize && pass < (isMobileDeepLayout ? MOBILE_DEEP_LAYOUT_ROOT_GUARD_PASSES : 10); pass += 1) {
     let moved = false;
     for (const model of childModels) {
       let dx = model.ax - rootAx;
@@ -6220,7 +6742,7 @@ function relayoutDeepProjectContent(sourceSlug) {
     passes: isMobileDeepLayout ? MOBILE_DEEP_LAYOUT_STRICT_PASSES : 12
   });
 
-  for (let pass = 0; pass < (isMobileDeepLayout ? MOBILE_DEEP_LAYOUT_ROOT_GUARD_FINAL_PASSES : 6); pass += 1) {
+  for (let pass = 0; rootSize && pass < (isMobileDeepLayout ? MOBILE_DEEP_LAYOUT_ROOT_GUARD_FINAL_PASSES : 6); pass += 1) {
     let moved = false;
     for (const model of childModels) {
       let dx = model.ax - rootAx;
@@ -6339,9 +6861,11 @@ function relayoutDeepProjectContent(sourceSlug) {
     isMobileDeepLayout ? 1.08 : 1.22
   );
 
-  const baseMinRadius = Math.max(56, Math.max(rootSize.w, rootSize.h) * 0.74 + 28 + lerp(0, 34, deepDensityT));
+  const baseMinRadius = rootSize
+    ? Math.max(56, Math.max(rootSize.w, rootSize.h) * 0.74 + 28 + lerp(0, 34, deepDensityT))
+    : 0;
   const baseMaxRadius =
-    baseMinRadius + lerp(180, 300, deepDensityT) + Math.sqrt(childModels.length) * lerp(30, 48, deepDensityT);
+    Math.max(56, baseMinRadius) + lerp(180, 300, deepDensityT) + Math.sqrt(childModels.length) * lerp(30, 48, deepDensityT);
   const ellipseStretch = clamp(
     Math.sqrt(deepTargetAspectRatio),
     isMobileDeepLayout ? 1.02 : 1.08,
@@ -6414,6 +6938,24 @@ function relayoutDeepProjectContent(sourceSlug) {
     });
   }
 
+  if (usesDeepOverviewTitles()) {
+    if (sourceSlug === "lumin-house") {
+      // Give the diagrams space across the landscape canvas and stack the
+      // surrounding photographs more vertically on portrait screens.
+      const aspect = state.stageWidth / Math.max(1, state.stageHeight);
+      if (isMobileDeepLayout && aspect < 0.8) {
+        arrangePortraitOverview(childModels, rootAx, rootAy);
+      } else {
+        enforceLayoutAspect(childModels, "ax", "ay", clamp(aspect * 1.36, 1.65, 2.65), 2);
+      }
+    }
+    resolveWorldBoundsOverlaps(childModels, deepLayoutZoom, {
+      boundsBySlug: getDeepOverviewLayoutBounds(childModels),
+      passes: 80,
+      maxPush: 96
+    });
+  }
+
   for (const model of childModels) {
     model.bx = model.ax;
     model.by = model.ay;
@@ -6421,7 +6963,109 @@ function relayoutDeepProjectContent(sourceSlug) {
   storeDeepProjectLayoutInCache(sourceSlug, childModels, rootAx, rootAy);
 }
 
+function arrangePortraitOverview(models, centerX, centerY) {
+  const columns = 3;
+  const rows = Math.ceil(models.length / columns);
+  const stepX = (state.stageWidth - UI_SPACE_UNIT) / columns;
+  const stepY = Math.max(98, (state.stageHeight - 240) / rows);
+  const ordered = [...models].sort((a, b) => a.ay - b.ay);
+  for (let row = 0; row < rows; row++) {
+    const group = ordered.slice(row * columns, (row + 1) * columns).sort((a, b) => a.ax - b.ax);
+    for (const [column, model] of group.entries()) {
+      const bounds = getDeepOverviewSceneBounds([model], MIN_ZOOM, { useModelPosition: false });
+      const x = (column - (group.length - 1) / 2) * stepX;
+      const y = (row - (rows - 1) / 2) * stepY;
+      model.ax += centerX + x / MIN_ZOOM - (bounds.minX + bounds.maxX) / 2;
+      model.ay += centerY + y / MIN_ZOOM - (bounds.minY + bounds.maxY) / 2;
+    }
+  }
+}
+
+function shouldStageDeepProjectChange(nextSlug, animate) {
+  if (!isMobileMediaMode() || animate === false) {
+    return false;
+  }
+  if (graphDeepSwitchInProgress || graphFilterSwitchInProgress || isGraphSceneTransitionActive()) {
+    return false;
+  }
+  if (performance.now() - graphDeepSwitchLastCommittedAt < GRAPH_INTERACTIVE_SWITCH_COOLDOWN_MS) {
+    return false;
+  }
+  return state.deepProjectSlug !== nextSlug;
+}
+
+function scheduleStagedDeepProjectChange(sourceSlug = null, options = {}) {
+  if (graphDeepSwitchInProgress) {
+    return false;
+  }
+  graphDeepSwitchInProgress = true;
+  const requestedSlug = typeof sourceSlug === "string" && sourceSlug.trim() ? sourceSlug.trim() : null;
+  const leaving = Boolean(state.deepProjectSlug && !requestedSlug);
+  const transitionReason = requestedSlug ? "enter-deep-project" : leaving ? "exit-deep-project" : "deep-project";
+  beginGraphSceneTransition(transitionReason);
+  graphWebglMediaRenderer?.releaseTransientResources?.({ render: false, disposeRenderLists: true });
+  clearPendingContentPrewarm();
+  cancelQueuedMediaHydration();
+  wakeGraph(2);
+  scheduleMainFrame();
+
+  afterAnimationFrames(isIosLikeDevice() ? 2 : 1, () => {
+    setDeepProjectImmediate(sourceSlug, options);
+    wakeGraph(2);
+    scheduleMainFrame();
+
+    afterAnimationFrames(1, () => {
+      graphDeepSwitchInProgress = false;
+      graphDeepSwitchLastCommittedAt = performance.now();
+      wakeGraph(8);
+      scheduleMainFrame();
+    });
+  });
+  return true;
+}
+
 function setDeepProject(
+  sourceSlug = null,
+  { animate = true, entryFocusSlug = null, entryFocusMediaIndex = undefined, entryZoomMode = null } = {}
+) {
+  const revision = ++catalogNavigationRevision;
+  const requestedSlug = typeof sourceSlug === "string" && sourceSlug.trim() ? sourceSlug.trim() : null;
+  const preparation = requestedSlug && prepareCatalogScene(requestedSlug);
+  if (preparation) {
+    preparation.then(() => {
+      if (revision === catalogNavigationRevision) {
+        setDeepProject(requestedSlug, { animate, entryFocusSlug, entryFocusMediaIndex, entryZoomMode });
+      }
+    }).catch(reportCatalogLoadFailure);
+    return true;
+  }
+  const previousDeepSlug = state.deepProjectSlug;
+  const previousPathRaw = Array.isArray(state.deepPath) ? state.deepPath.filter(Boolean) : [];
+  const previousPath = previousPathRaw.length ? previousPathRaw : previousDeepSlug ? [previousDeepSlug] : [];
+  let nextSlug = requestedSlug;
+  if (!nextSlug && previousPath.length > 1) {
+    nextSlug = previousPath[previousPath.length - 2];
+  }
+  if (nextSlug && !canEnterProject(nextSlug)) {
+    return false;
+  }
+  if (shouldStageDeepProjectChange(nextSlug, animate)) {
+    return scheduleStagedDeepProjectChange(sourceSlug, {
+      animate,
+      entryFocusSlug,
+      entryFocusMediaIndex,
+      entryZoomMode
+    });
+  }
+  return setDeepProjectImmediate(sourceSlug, {
+    animate,
+    entryFocusSlug,
+    entryFocusMediaIndex,
+    entryZoomMode
+  });
+}
+
+function setDeepProjectImmediate(
   sourceSlug = null,
   { animate = true, entryFocusSlug = null, entryFocusMediaIndex = undefined, entryZoomMode = null } = {}
 ) {
@@ -6435,8 +7079,12 @@ function setDeepProject(
   if (!nextSlug && previousPath.length > 1) {
     nextSlug = previousPath[previousPath.length - 2];
   }
-  if (nextSlug && !getContentChildSlugs(nextSlug).length) {
+  if (nextSlug && !canEnterProject(nextSlug)) {
     return false;
+  }
+
+  if (previousDeepSlug !== nextSlug) {
+    beginGraphSceneTransition(nextSlug ? "enter-deep-project" : "exit-deep-project");
   }
 
   if (previousDeepSlug && previousDeepSlug !== nextSlug) {
@@ -6460,7 +7108,7 @@ function setDeepProject(
       sourceModel.deepAy = rootPosition.y;
     }
     state.deepSourceAnchors = captureDeepSourceMediaAnchorsSnapshot(nextSlug, entryZoom);
-    state.deepInfoExpanded = false;
+    state.deepInfoExpanded = !getContentChildSlugs(nextSlug).length;
     state.deepRequestedFocusSlug =
       typeof entryFocusSlug === "string" && entryFocusSlug.trim() ? entryFocusSlug.trim() : null;
     state.deepRequestedFocusMediaIndex = Number.isFinite(Number(entryFocusMediaIndex))
@@ -6487,15 +7135,6 @@ function setDeepProject(
   if (previousDeepSlug !== nextSlug && promotedDeepMediaElement) {
     clearPromotedDeepMediaElement();
   }
-  // On mobile, restoring the just-exited root node to full sources can spike memory
-  // right as the overview comes back into view.
-  const shouldRestorePreviousDeepRootFullMedia =
-    Boolean(previousDeepSlug) &&
-    previousDeepSlug !== nextSlug &&
-    (Boolean(nextSlug) || !isMobileViewport());
-  if (shouldRestorePreviousDeepRootFullMedia) {
-    setNodeMediaProxyMode(previousDeepSlug, false);
-  }
   if (!state.deepProjectSlug || (promotedDeepMediaElement && !document.body.contains(promotedDeepMediaElement))) {
     promotedDeepMediaElement = null;
   }
@@ -6513,7 +7152,6 @@ function setDeepProject(
   renderDeepProjectInfo(state.deepProjectSlug);
 
   if (state.deepProjectSlug) {
-    setNodeMediaProxyMode(state.deepProjectSlug, true);
     hydrateDeepProjectMedia(state.deepProjectSlug);
     relayoutDeepProjectContent(state.deepProjectSlug);
   }
@@ -6647,6 +7285,29 @@ function getModelPrimaryVisualCenterAtZoom(model, zoom, { includeProjectText = f
 function getRootProjectFocusCenterAtZoom(model, zoom) {
   const viewportWidth = state.stageWidth || stage.clientWidth || window.innerWidth || 0;
   const project = getDisplayProject(model);
+  const mobileTextOnly = viewportWidth <= MOBILE_TITLE_BREAKPOINT && !project?.media?.length;
+  if (project && !isPhysicalItemProject(project) && mobileTextOnly) {
+    const position = getModelPositionAtZoom(model, zoom);
+    const viewportHeight = state.stageHeight || stage.clientHeight || window.innerHeight;
+    const card = getWebglGraphSdfTextLayout(project, "focused", OVERVIEW_CARD);
+    const { top, bottom, menuBottom } = state.overviewCaseInsets;
+    const availableHeight = Math.max(0, viewportHeight - top - bottom);
+    const cardHeight = card.height;
+    const cardCenterX = card.width * 0.5;
+    let topOfCase = top + Math.max(0, (availableHeight - cardHeight) * 0.5);
+    const button = card.moreButtonRect;
+    if (button && menuBottom + UI_SPACE_HALF + button.height <= viewportHeight) {
+      const buttonTop = topOfCase + button.y - PROJECT_TEXT_BOX_PAD_Y;
+      const buttonBottom = buttonTop + button.height;
+      if (buttonBottom > viewportHeight - bottom && buttonTop < menuBottom) {
+        topOfCase += menuBottom + UI_SPACE_HALF - buttonTop;
+      }
+    }
+    return {
+      x: position.x - model.centerX + cardCenterX / zoom,
+      y: position.y - model.centerY + (viewportHeight * 0.5 - topOfCase) / zoom
+    };
+  }
   if (isPhysicalItemProject(project)) {
     return getModelPrimaryVisualCenterAtZoom(model, zoom, {
       includeProjectText: true,
@@ -6710,12 +7371,15 @@ function pickDeepEntryFocusTarget(rootModel, fromX, fromY, zoom) {
     if (bySlug) {
       return {
         model: bySlug,
-        center: getModelPrimaryVisualCenterAtZoom(bySlug, zoom)
+        includeNotes: false
       };
     }
   }
 
-  let candidates = allChildModels;
+  const primaryChildren = allChildModels.filter((model) => graphMediaLayoutForModel(model).some((media) =>
+    media.block ? media.block.kind !== "credit" : media.src && !shouldHideMotionMediaOnMobile(media.src)
+  ));
+  let candidates = isMobileMediaMode() && primaryChildren.length ? primaryChildren : allChildModels;
   const requestedMediaIndex = Number.isFinite(Number(state.deepRequestedFocusMediaIndex))
     ? Math.max(0, Math.round(Number(state.deepRequestedFocusMediaIndex)))
     : Number.isFinite(Number(rootProject?.deepEntryFocusMediaIndex))
@@ -6798,6 +7462,10 @@ function getDeepEntryFocusViewportFitZoom(entryFocus, preferredZoom) {
     return screenW <= availableW && screenH <= availableH;
   };
 
+  return getLargestFittingZoom(high, fitsAtZoom);
+}
+
+function getLargestFittingZoom(high, fitsAtZoom) {
   if (fitsAtZoom(high)) {
     return high;
   }
@@ -6825,7 +7493,7 @@ function fitDeepProjectView(animate) {
   const fitted = fitModelsToViewport(visible, {
     startZoom: state.targetZoom || state.viewZoom || state.homeZoom || 0.9,
     minZoom: MIN_ZOOM,
-    maxZoom: MAX_ZOOM
+    maxZoom: usesDeepOverviewTitles() ? LOD_CLOSE : MAX_ZOOM
   });
   const maxZoomLimit = getCurrentMaxZoom();
   const overviewZoom = clamp(fitted.zoom, MIN_ZOOM, MAX_ZOOM);
@@ -6840,15 +7508,19 @@ function fitDeepProjectView(animate) {
   const currentCenterY = Number.isFinite(state.targetY) ? state.targetY : state.viewY;
   const preferredEntryZoom = prefersMidEntryFocus ? clamp(getOverviewStepMidZoom(overviewZoom), overviewZoom, MAX_ZOOM) : maxZoomLimit;
   const initialEntryFocus = pickDeepEntryFocusTarget(rootModel, currentCenterX, currentCenterY, preferredEntryZoom);
+  if (isMobileViewport && initialEntryFocus) initialEntryFocus.includeNotes = false;
   const desiredZoom = initialEntryFocus
     ? getDeepEntryFocusViewportFitZoom(initialEntryFocus, preferredEntryZoom)
     : preferredEntryZoom;
-
   state.filterHomeX = fitted.centerX;
   state.filterHomeY = fitted.centerY;
   state.filterHomeZoom = overviewZoom;
 
-  if (!isMobileViewport && !prefersMidEntryFocus) {
+  const hasEntryFocus = state.deepRequestedFocusSlug || Number.isFinite(state.deepRequestedFocusMediaIndex) ||
+    getDisplayProject(rootModel)?.deepEntryFocusSlug;
+  const contentCount = visible.filter((model) => model.nodeType === "content").length;
+  const compactOverview = contentCount > 0 && contentCount <= DEEP_MOBILE_OVERVIEW_MAX_ITEMS && !hasEntryFocus;
+  if ((!isMobileViewport || compactOverview) && !prefersMidEntryFocus) {
     if (animate) {
       setTargetView(fitted.centerX, fitted.centerY, overviewZoom, maxZoomLimit);
     } else {
@@ -6860,29 +7532,27 @@ function fitDeepProjectView(animate) {
     return;
   }
 
-  const entryFocus = initialEntryFocus?.model
-    ? {
-        model: initialEntryFocus.model,
-        includeNotes: !prefersMidEntryFocus,
-        center: getModelPrimaryVisualCenterAtZoom(initialEntryFocus.model, desiredZoom, {
-          includeNotes: !prefersMidEntryFocus
-        })
-      }
+  const entryCenter = initialEntryFocus?.model
+    ? getModelPrimaryVisualCenterAtZoom(initialEntryFocus.model, desiredZoom, {
+        includeNotes: !prefersMidEntryFocus && initialEntryFocus.includeNotes !== false
+      })
     : null;
   const rootPosition = getModelPositionAtZoom(rootModel, desiredZoom);
   const rootFocus = getProjectFocusPoint(rootModel, desiredZoom);
   const rootCenterX = rootPosition.x + (rootFocus.x - rootModel.centerX);
   const rootCenterY = rootPosition.y + (rootFocus.y - rootModel.centerY);
-  const targetCenterX = Number.isFinite(entryFocus?.center?.x) ? entryFocus.center.x : rootCenterX;
-  const targetCenterY = Number.isFinite(entryFocus?.center?.y) ? entryFocus.center.y : rootCenterY;
+  const targetCenterX = Number.isFinite(entryCenter?.x) ? entryCenter.x : rootCenterX;
+  const targetCenterY = Number.isFinite(entryCenter?.y) ? entryCenter.y : rootCenterY;
   let enterCenterX = targetCenterX;
   let enterCenterY = targetCenterY;
-  if (isMobileViewport) {
-    // On mobile, entering deep mode must stay centered on the whole deep graph.
-    enterCenterX = fitted.centerX;
-    enterCenterY = fitted.centerY;
+  if (isMobileViewport && initialEntryFocus?.model) {
+    // Keep the entry element as the focus when image dimensions finish loading.
+    focusedModel = initialEntryFocus.model;
+    state.focusedSlug = focusedModel.slug;
+    setFocusedMediaTarget(0);
+    refreshFocusedClasses();
   }
-  if (!entryFocus && !isMobileViewport) {
+  if (!initialEntryFocus && !isMobileViewport) {
     const rootPull = clamp(Math.hypot(rootCenterX - currentCenterX, rootCenterY - currentCenterY) / 720, 0.08, 0.22);
     enterCenterX = lerp(currentCenterX, rootCenterX, rootPull);
     enterCenterY = lerp(currentCenterY, rootCenterY, rootPull);
@@ -6982,61 +7652,158 @@ function getMediaScaleAtZoom(zoom) {
   return baseScale * lerp(1, 0.88, closeOnlyT);
 }
 
-function getGraphWebglMediaRenderSrc(media, model, mediaIndex) {
+function getPhysicalItemMediaScale() {
+  return isMobileViewport() ? PHYSICAL_ITEM_MEDIA_SCALE_MOBILE : PHYSICAL_ITEM_MEDIA_SCALE;
+}
+
+function getGraphWebglMediaRenderSources(media) {
   const src = typeof media?.src === "string" ? media.src.trim() : "";
   if (!src) {
-    return "";
+    return null;
   }
-  const thumbSrc = getMediaThumbSrcByMediaSrc(src);
-  const previewSrc = getMediaPreviewSrcByMediaSrc(src);
-  const mobileSrc = getMobileMediaSrcByMediaSrc(src);
+  const baseSrc = src;
+  const detailSrc = GRAPH_WEBGL_USE_ORIGINAL_DETAIL_SOURCES && !isMotionMediaSrc(src) ? src : "";
   if (isMotionMediaSrc(src)) {
-    return thumbSrc || previewSrc || mobileSrc || "";
+    return {
+      src: baseSrc,
+      previewSrc: baseSrc,
+      detailSrc: ""
+    };
   }
+  return {
+    src: baseSrc,
+    previewSrc: baseSrc,
+    detailSrc
+  };
+}
 
-  const focusedMediaIndex = Number.isFinite(Number(state.focusedMediaIndex))
-    ? Math.max(0, Math.round(Number(state.focusedMediaIndex)))
-    : -1;
-  const isFocusedMedia = state.focusedSlug === model.slug && focusedMediaIndex === mediaIndex;
-  if (isFocusedMedia) {
-    return shouldUseMobileBoundedFullMedia() ? mobileSrc || src : src;
+function getGraphWebglMediaAspectRatio(media) {
+  const src = typeof media?.src === "string" ? media.src.trim() : "";
+  if (!src) {
+    return 0;
   }
-  if (isMobileMediaMode()) {
-    return thumbSrc || previewSrc || mobileSrc || src;
+  const preview = getMediaPreviewBySrc(src);
+  const known = getKnownMediaDimensionsBySrc(src);
+  const width = Number(preview?.w) || Number(preview?.mobileW) || Number(preview?.thumbW) || Number(known?.w) || 0;
+  const height = Number(preview?.h) || Number(preview?.mobileH) || Number(preview?.thumbH) || Number(known?.h) || 0;
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return 0;
   }
-  if (model.nodeType === "content") {
-    return previewSrc || thumbSrc || src;
+  return width / height;
+}
+
+function getGraphWebglTextureScope() {
+  if (state.deepProjectSlug) {
+    return `deep:${state.deepProjectSlug}`;
   }
-  return previewSrc || thumbSrc || src;
+  return `filter:${state.activeType || "all"}`;
+}
+
+function getSceneModelLocalBounds(model, { includeNotes = false } = {}) {
+  let bounds = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+  const project = getDisplayProject(model);
+  const far = mediaLayoutBySlug.get(model.slug) || project?.media || [];
+  const close = mediaLayoutCloseBySlug.get(model.slug) || far;
+  const origin = getMediaLayoutOrigin(far);
+  const centerX = Number(model.centerX) || 0;
+  const centerY = Number(model.centerY) || 0;
+  for (const [index, medium] of far.entries()) {
+    const near = close[index] || medium;
+    const width = Math.max(1, Number(medium.w) || Number(near.w) || 180);
+    const height = Math.max(1, Number(medium.h) || Number(near.h) || 180);
+    const radius = Math.hypot(width, height) * 0.5;
+    const x1 = (Number(medium.x) || 0) + width * 0.5;
+    const x2 = (Number(near.x) || 0) + width * 0.5;
+    const y1 = (Number(medium.y) || 0) + height * 0.5;
+    const y2 = (Number(near.y) || 0) + height * 0.5;
+    // Media centers interpolate toward the layout origin as their scale decreases.
+    const mediaBox = {
+      minX: Math.min(origin.x, x1, x2) - radius - centerX,
+      maxX: Math.max(origin.x, x1, x2) + radius - centerX,
+      minY: Math.min(origin.y, y1, y2) - radius - centerY,
+      maxY: Math.max(origin.y, y1, y2) + radius - centerY
+    };
+    bounds = unionBox(bounds, mediaBox);
+    const note = includeNotes ? getMediaNoteDataForModelMedia(project, model, medium, index) : null;
+    if (note) {
+      const width = getWebglGraphMediaNoteSdfWidth();
+      const item = { noteLabel: note.label, noteDescription: note.description };
+      const head = getWebglGraphMediaNoteSdfLayout(item, "head");
+      const body = getWebglGraphMediaNoteSdfLayout(item, "body");
+      const height = CONTENT_MEDIA_NOTE_SDF_GAP + (head?.height || 0) + UI_TEXT_STACK_GAP + (body?.height || 0);
+      bounds = unionBox(bounds, {
+        ...mediaBox, maxX: mediaBox.maxX + width / MIN_ZOOM, maxY: mediaBox.maxY + height / MIN_ZOOM
+      });
+    }
+  }
+  if (project?.title && !isContentNodeProject(project)) {
+    const titleWidth = getMeasuredProjectTitleWidth(model.slug, project);
+    const text = getProjectTextCollisionBoxes(project, titleWidth, model.slug);
+    const local = unionBox(text.far, text.close);
+    const content = getWebglGraphSdfTextLayout(project, "focused", OVERVIEW_CARD);
+    const right = Math.max(text.far.minX, text.close.minX) + content.width;
+    const bottom = Math.max(text.far.minY, text.close.minY) + content.height;
+    bounds = unionBox(bounds, {
+      minX: Math.min(0, local.minX) / MIN_ZOOM - centerX,
+      maxX: Math.max(0, local.maxX, right) / MIN_ZOOM - centerX,
+      minY: Math.min(0, local.minY) / MIN_ZOOM - centerY,
+      maxY: Math.max(0, local.maxY, bottom) / MIN_ZOOM - centerY
+    });
+  }
+  return bounds;
+}
+
+function graphMediaLayoutForModel(model) {
+  const project = getDisplayProject(model);
+  if (!project?.media?.length ||
+      (state.activeType === "naming" && !state.deepProjectSlug &&
+        model.nodeType !== "content" && project.types?.includes("naming")) ||
+      (state.deepProjectSlug === model.slug && shouldHideDeepRootMediaInDeepMode(model.slug))) {
+    return [];
+  }
+  return mediaLayoutBySlug.get(model.slug) || project.media;
+}
+
+function getViewportSceneEntries() {
+  if (!previewKernel || visibleModels.length < PACKED_SCENE_MIN_SIZE) return null;
+  if (!viewportSceneIndex) {
+    let mediaOrder = 0;
+    const entries = visibleModels.map((model, index) => {
+      const firstMediaOrder = mediaOrder;
+      for (const medium of graphMediaLayoutForModel(model)) {
+        const source = typeof medium?.src === "string" ? medium.src.trim() : "";
+        if (source && !shouldHideMotionMediaOnMobile(source)) mediaOrder += 1;
+      }
+      const far = getModelPositionAtZoom(model, MIN_ZOOM);
+      const close = getModelPositionAtZoom(model, getCurrentMaxZoom());
+      const box = getSceneModelLocalBounds(model);
+      return { model, index, firstMediaOrder, bounds: {
+        minX: Math.min(far.x, close.x) + box.minX, maxX: Math.max(far.x, close.x) + box.maxX,
+        minY: Math.min(far.y, close.y) + box.minY, maxY: Math.max(far.y, close.y) + box.maxY
+      } };
+    });
+    viewportSceneIndex = createSceneSpatialIndex(entries);
+  }
+  const padding = Math.max(141, getGraphWebglMemoryProfile().viewPaddingWorld * state.viewZoom);
+  return viewportSceneIndex.query(getCurrentViewWorldBounds(padding));
 }
 
 function collectGraphWebglMediaItems(mediaScale, mediaLayoutT) {
-  if (!USE_WEBGL_GRAPH_MEDIA) {
+  if (DISABLE_SITE_MEDIA_CONTENT || !USE_WEBGL_GRAPH_MEDIA) {
     return [];
   }
   const items = [];
+  const textureScope = getGraphWebglTextureScope();
+  const useOverviewWidths = usesDeepOverviewTitles();
+  const mobileLayout = useOverviewWidths && isMobileDeepProjectLayoutMode();
   let order = 0;
-  const skipProjectMediaForNaming =
-    state.activeType === "naming" && !state.deepProjectSlug;
-
-  for (const model of modelBySlug.values()) {
-    if (!model.visible) {
-      continue;
-    }
+  const entries = getViewportSceneEntries();
+  const candidates = entries || visibleModels;
+  for (const candidate of candidates) {
+    const model = entries ? candidate.model : candidate;
+    if (entries) order = candidate.firstMediaOrder;
     const project = getDisplayProject(model);
-    if (!project || !Array.isArray(project.media) || !project.media.length) {
-      continue;
-    }
-    if (
-      skipProjectMediaForNaming &&
-      model.nodeType !== "content" &&
-      Array.isArray(project.types) &&
-      project.types.includes("naming")
-    ) {
-      continue;
-    }
-
-    const mediaFarList = mediaLayoutBySlug.get(model.slug) || project.media || [];
+    const mediaFarList = graphMediaLayoutForModel(model);
     const mediaCloseList = mediaLayoutCloseBySlug.get(model.slug) || mediaFarList;
     if (!Array.isArray(mediaFarList) || !mediaFarList.length) {
       continue;
@@ -7049,35 +7816,65 @@ function collectGraphWebglMediaItems(mediaScale, mediaLayoutT) {
 
     for (const [mediaIndex, mediaFar] of mediaFarList.entries()) {
       const rawSrc = typeof mediaFar?.src === "string" ? mediaFar.src.trim() : "";
-      if (!rawSrc || shouldHideMotionMediaOnMobile(rawSrc)) {
+      if (!rawSrc || usesOriginalImage(project, mediaFar) || shouldHideMotionMediaOnMobile(rawSrc)) {
         continue;
       }
       const mediaClose = mediaCloseList[mediaIndex] || mediaFar;
-      const src = getGraphWebglMediaRenderSrc(mediaFar, model, mediaIndex);
-      if (!src) {
+      const renderSources = getGraphWebglMediaRenderSources(mediaFar);
+      if (!renderSources?.src) {
         continue;
       }
+      const aspectRatio = getGraphWebglMediaAspectRatio(mediaFar);
       const x = lerp(Number(mediaFar.x) || 0, Number(mediaClose.x) || 0, mediaLayoutT);
       const y = lerp(Number(mediaFar.y) || 0, Number(mediaClose.y) || 0, mediaLayoutT);
       const width = Math.max(1, Number(mediaFar.w) || Number(mediaClose.w) || 180) * safeScale;
       const height = Math.max(1, Number(mediaFar.h) || Number(mediaClose.h) || 180) * safeScale;
+      const visualWidth = useOverviewWidths
+        ? getOverviewVisualWidth(mediaFar, width, state.viewZoom, mobileLayout) : width;
+      const visualHeight = height * visualWidth / width;
       const scaledX = origin.x + (x - origin.x) * safeScale;
       const scaledY = origin.y + (y - origin.y) * safeScale;
-      const rotation = parseRotationRadians(mediaFar.r || mediaClose.r || "0deg");
+	      const rotation = parseRotationRadians(mediaFar.r || mediaClose.r || "0deg");
+	      const focusedMediaIndex = Number.isFinite(Number(state.focusedMediaIndex))
+	        ? Math.max(0, Math.round(Number(state.focusedMediaIndex)))
+	        : -1;
+	      let noteLabel = "";
+	      let noteDescription = "";
+	      if (isContentNodeProject(project)) {
+	        if (mediaIndex === 0) {
+	          noteLabel = typeof project.title === "string" ? project.title.trim() : "";
+	          noteDescription = typeof project.detailsText === "string" ? project.detailsText.trim() : "";
+	        }
+	      } else {
+	        const contentItem = getProjectContentItemBySrc(project, mediaFar.src);
+	        noteLabel = typeof contentItem?.label === "string" ? contentItem.label.trim() : "";
+	        noteDescription = typeof contentItem?.description === "string" ? contentItem.description.trim() : "";
+	      }
       items.push({
-        key: `${model.slug}:${mediaIndex}:${src}`,
+        key: `${model.slug}:${mediaIndex}`,
         slug: model.slug,
+        detailGroupKey: `${textureScope}:${model.slug}`,
+        detailGroupMode: !state.deepProjectSlug && state.activeType !== "physical" ? "overview-project" : "",
         mediaIndex,
-        src,
-        x: baseX + scaledX + width * 0.5,
+        src: renderSources.src,
+        previewSrc: renderSources.previewSrc || renderSources.src,
+        detailSrc: isMotionMediaSrc(rawSrc) ? "" : renderSources.detailSrc || renderSources.previewSrc || renderSources.src,
+        videoSrc: "",
+        isVideo: isVideoMediaSrc(rawSrc),
+        isMotion: isMotionMediaSrc(rawSrc),
+        scope: textureScope,
+        x: baseX + scaledX + visualWidth * 0.5,
         y: baseY + scaledY + height * 0.5,
-        width,
-        height,
-        rotation,
-        rounded: shouldRoundProjectMedia(rawSrc),
-        radiusPx: 15,
-        order: order++
-      });
+        width: visualWidth,
+        height: visualHeight,
+	        aspectRatio,
+	        fit: "contain",
+	        rotation,
+	        noteLabel,
+	        noteDescription,
+	        focused: state.focusedSlug === model.slug && focusedMediaIndex === mediaIndex,
+	        order: order++
+	      });
     }
   }
   return items;
@@ -7214,6 +8011,19 @@ function getMediaNoteElementForMedia(mediaElement) {
   return mediaWrap.querySelector(`.project-media-note[data-media-index="${mediaIndex}"]`);
 }
 
+function getMediaNoteElementForSlug(slug, mediaIndex) {
+  if (!slug || !Number.isFinite(Number(mediaIndex))) {
+    return null;
+  }
+  const node = nodeBySlug.get(slug);
+  const mediaWrap = node?.querySelector(".project-media-wrap");
+  if (!mediaWrap) {
+    return null;
+  }
+  const normalizedMediaIndex = Math.max(0, Math.round(Number(mediaIndex)));
+  return mediaWrap.querySelector(`.project-media-note[data-media-index="${normalizedMediaIndex}"]`);
+}
+
 function getMediaWorldCenterAtZoom(model, mediaIndex, zoom) {
   if (!model) {
     return null;
@@ -7268,7 +8078,7 @@ function focusProjectMediaByIndex(slug, mediaIndex = 0, zoomOverride = MAX_ZOOM,
     return false;
   }
   setTargetView(
-    center.x + (offsetXPx / Math.max(0.0001, zoom)),
+    getMediaFocusX(model, mediaIndex, zoom, center.x) + (offsetXPx / Math.max(0.0001, zoom)),
     center.y + (offsetYPx / Math.max(0.0001, zoom)),
     zoom,
     focusMaxZoom
@@ -7295,24 +8105,17 @@ function focusStoredMediaTargetAtCurrentZoom(syncView = false) {
     : hasMedia
       ? MAX_ZOOM
       : MAX_TEXT_ONLY_FOCUS_ZOOM;
-  const zoom = clamp(state.targetZoom || state.viewZoom || focusMaxZoom, MIN_ZOOM, focusMaxZoom);
+  const blockFocus = state.focusedMediaBlockZoom ? getDeepMediaBlockFocus(model, mediaIndex, focusMaxZoom) : null;
+  if (blockFocus) state.focusedMediaBlockZoom = blockFocus.zoom;
+  const zoom = blockFocus?.zoom ?? clamp(state.targetZoom || state.viewZoom || focusMaxZoom, MIN_ZOOM, focusMaxZoom);
 
-  let offsetYPx = 0;
-  const node = nodeBySlug.get(slug);
-  const mediaElement = node?.querySelector(`.project-media[data-media-index="${mediaIndex}"]`) || null;
-  const noteElement = mediaElement ? getMediaNoteElementForMedia(mediaElement) : null;
-  if (noteElement) {
-    const noteRect = noteElement.getBoundingClientRect();
-    offsetYPx = noteRect.height > 0 ? (CONTENT_MEDIA_NOTE_GAP + noteRect.height) * 0.5 : 0;
-  }
-
-  const center = getMediaWorldCenterAtZoom(model, mediaIndex, zoom);
+  const center = blockFocus || getMediaWorldCenterAtZoom(model, mediaIndex, zoom);
   if (!center) {
     return false;
   }
 
-  const nextX = center.x;
-  const nextY = center.y + (offsetYPx / Math.max(0.0001, zoom));
+  const nextX = blockFocus?.x ?? getMediaFocusX(model, mediaIndex, zoom, center.x);
+  const nextY = blockFocus?.y ?? center.y + getMediaFocusNoteOffset(model, mediaIndex) / zoom;
   if (syncView) {
     state.viewX = nextX;
     state.viewY = nextY;
@@ -7320,6 +8123,126 @@ function focusStoredMediaTargetAtCurrentZoom(syncView = false) {
   }
   setTargetView(nextX, nextY, zoom, focusMaxZoom);
   return true;
+}
+
+function getMediaFocusNoteOffset(model, mediaIndex) {
+  if (usesDeepOverviewTitles()) {
+    const { head, body } = getDeepOverviewNoteParts(model, mediaIndex, true);
+    const height = (head?.height || 0) + (body?.height || 0) + (head && body ? UI_TEXT_STACK_GAP : 0);
+    return height > 0 ? (CONTENT_MEDIA_NOTE_SDF_GAP + height) * 0.5 : 0;
+  }
+  const note = getMediaNoteElementForSlug(model.slug, mediaIndex);
+  const height = note?.getBoundingClientRect().height || 0;
+  return height > 0 ? (CONTENT_MEDIA_NOTE_GAP + height) * 0.5 : 0;
+}
+
+function getMediaFocusX(model, mediaIndex, zoom, centerX) {
+  if (!usesDeepOverviewTitles()) return centerX;
+  const isMobile = isMobileMediaMode();
+  const mediaLayout = graphMediaLayoutForModel(model);
+  if (!isMobile && mediaLayout[mediaIndex]?.block?.kind !== "wordmark") return centerX;
+  const { head, body } = getDeepOverviewNoteParts(model, mediaIndex, true);
+  const part = head || body;
+  if (!part) return centerX;
+  const media = getModelMediaWorldBoxesAtZoom(model, zoom, { useDeepScale: true, useModelPosition: true })
+    .find((box) => box.mediaIndex === mediaIndex);
+  if (!media) return centerX;
+  const caption = getDeepOverviewCaptionBounds(media, part, zoom, getDeepOverviewDetailProgress(zoom));
+  const captionRight = caption.minX + Math.max(head?.width || 0, body?.width || 0) / zoom;
+  if (media.isWordmark) return (caption.minX + captionRight) * 0.5;
+  const halfWidth = (state.stageWidth * 0.5 - UI_SPACE_HALF) / zoom;
+  const minCenter = captionRight - halfWidth;
+  const maxCenter = caption.minX + halfWidth;
+  return minCenter <= maxCenter ? clamp(centerX, minCenter, maxCenter) : (caption.minX + captionRight) * 0.5;
+}
+
+function getDeepMediaBlockFocus(model, mediaIndex, maxZoom, { fit = true } = {}) {
+  const rect = stage.getBoundingClientRect();
+  const padding = getViewportFitPadding(rect);
+  const isMobile = isMobileDeepProjectLayoutMode();
+  const side = isMobile ? UI_SPACE_HALF : padding.left;
+  const infoBottom = isMobile && deepProjectInfoEl?.classList.contains("is-collapsed")
+    ? deepProjectInfoEl.getBoundingClientRect().bottom - rect.top : 0;
+  const top = Math.max(padding.top, infoBottom + UI_SPACE_HALF);
+  const headClearance = isMobile
+    ? HEAD_CLOSED_TARGET_HEIGHT_MOBILE_PX + HEAD_CLOSED_BOTTOM_MARGIN_MOBILE_PX
+    : HEAD_CLOSED_TARGET_HEIGHT_DESKTOP_PX + HEAD_CLOSED_BOTTOM_MARGIN_DESKTOP_PX;
+  const bottom = Math.max(padding.bottom, headClearance + UI_SPACE_HALF);
+  const width = Math.max(1, rect.width - side * 2);
+  const height = Math.max(1, rect.height - top - bottom);
+  const { head, body, attachments } = getDeepOverviewNoteParts(model, mediaIndex, true);
+  const getBounds = (zoom) => {
+    const media = getModelMediaWorldBoxesAtZoom(model, zoom, { useDeepScale: true, useModelPosition: true })
+      .find((box) => box.mediaIndex === mediaIndex);
+    if (!media) return null;
+    const { headBounds, bodyBounds, attachmentBoxes } = getDeepOverviewNoteBounds(
+      media, head, body, zoom, getDeepOverviewDetailProgress(zoom), attachments
+    );
+    let bounds = media.textOnlyTitle && headBounds ? headBounds : media;
+    if (headBounds) bounds = unionBox(bounds, headBounds);
+    if (bodyBounds) bounds = unionBox(bounds, bodyBounds);
+    for (const { bounds: attachmentBounds } of attachmentBoxes) bounds = unionBox(bounds, attachmentBounds);
+    return bounds;
+  };
+  const zoom = fit ? getLargestFittingZoom(maxZoom, (testZoom) => {
+    const bounds = getBounds(testZoom);
+    return !bounds || ((bounds.maxX - bounds.minX) * testZoom <= width &&
+      (bounds.maxY - bounds.minY) * testZoom <= height);
+  }) : maxZoom;
+  const bounds = getBounds(zoom);
+  return bounds && {
+    x: (bounds.minX + bounds.maxX) * 0.5,
+    y: (bounds.minY + bounds.maxY) * 0.5 + (bottom - top) / (2 * zoom),
+    zoom
+  };
+}
+
+function focusProjectMediaBySlugAndIndex(slug, mediaIndex = 0) {
+  const model = modelBySlug.get(slug);
+  if (!model || !model.visible) {
+    return false;
+  }
+
+  const project = getDisplayProject(model);
+  if (!state.deepProjectSlug && isPhysicalItemProject(project)) {
+    focusProject(slug);
+    return true;
+  }
+
+  const normalizedMediaIndex = Math.max(0, Math.round(Number(mediaIndex) || 0));
+  state.stepPullActive = false;
+  state.stepPullClearFocus = false;
+  state.focusedSlug = slug;
+  const rootProject = getDisplayProject(modelBySlug.get(state.deepProjectSlug));
+  const frameBlock = model.nodeType === "content" && usesDeepOverviewTitles() && rootProject?.types?.includes("naming");
+  setFocusedMediaTarget(normalizedMediaIndex);
+  state.focusTrackActive = true;
+  focusedModel = model;
+  state.simHeat = 0;
+  refreshFocusedClasses();
+
+  const hasMedia = Array.isArray(project.media) && project.media.length > 0;
+  const focusMaxZoom = state.deepProjectSlug
+    ? getCurrentMaxZoom()
+    : hasMedia
+      ? MAX_ZOOM
+      : MAX_TEXT_ONLY_FOCUS_ZOOM;
+  const blockFocus = frameBlock ? getDeepMediaBlockFocus(model, normalizedMediaIndex, focusMaxZoom) : null;
+  if (blockFocus) {
+    state.focusedMediaBlockZoom = blockFocus.zoom;
+    setTargetView(blockFocus.x, blockFocus.y, blockFocus.zoom, focusMaxZoom);
+    return true;
+  }
+
+  const zoom = focusMaxZoom;
+  const offsetYPx = getMediaFocusNoteOffset(model, normalizedMediaIndex);
+  if (offsetYPx) {
+    if (focusProjectMediaByIndex(slug, normalizedMediaIndex, zoom, { offsetXPx: 0, offsetYPx })) {
+      return true;
+    }
+  }
+
+  return focusProjectMediaByIndex(slug, normalizedMediaIndex, zoom);
 }
 
 function focusProjectMediaElement(mediaElement) {
@@ -7331,6 +8254,10 @@ function focusProjectMediaElement(mediaElement) {
   const slug = mediaNode?.dataset.slug;
   if (!slug) {
     return false;
+  }
+
+  if (USE_WEBGL_GRAPH_MEDIA) {
+    return focusProjectMediaBySlugAndIndex(slug, Number.parseInt(mediaElement.dataset.mediaIndex || "0", 10));
   }
 
   const model = modelBySlug.get(slug);
@@ -7362,7 +8289,7 @@ function focusProjectMediaElement(mediaElement) {
   const zoom = focusMaxZoom;
   const mediaIndex = Number.parseInt(mediaElement.dataset.mediaIndex || "0", 10);
 
-  if (state.deepProjectSlug && (getMediaElementProxySrc(mediaElement) || getMediaElementPreviewSrc(mediaElement))) {
+  if (state.deepProjectSlug && getMediaElementPreviewSrc(mediaElement)) {
     promoteMediaElementToFullSource(mediaElement);
   } else if (promotedDeepMediaElement && promotedDeepMediaElement !== mediaElement) {
     clearPromotedDeepMediaElement();
@@ -7598,6 +8525,22 @@ function capturePhysicalFilterAnchors() {
   if (!physicalModels.length) {
     return new Map();
   }
+  const cacheKey = getPhysicalFilterLayoutCacheKey(physicalModels);
+  const cached = physicalFilterLayoutCache.get(cacheKey);
+  if (cached instanceof Map && cached.size) {
+    return clonePhysicalFilterAnchors(cached);
+  }
+
+  if (previewKernel && physicalModels.length >= PACKED_SCENE_MIN_SIZE) {
+    const positions = packScene(physicalModels.map((model) => getSceneModelLocalBounds(model)), getPhysicalFilterTargetAspectRatio());
+    const spread = getSpreadScaleForZoom(MAX_ZOOM);
+    const anchors = new Map(physicalModels.map((model, index) => {
+      const { x, y } = positions[index];
+      return [model.slug, { ax: x, ay: y, bx: x * spread, by: y * spread }];
+    }));
+    physicalFilterLayoutCache.set(cacheKey, clonePhysicalFilterAnchors(anchors));
+    return anchors;
+  }
 
   const groups = getPhysicalLayoutGroups(physicalModels);
   const groupCount = groups.length;
@@ -7755,10 +8698,38 @@ function capturePhysicalFilterAnchors() {
     });
   }
 
+  physicalFilterLayoutCache.set(cacheKey, clonePhysicalFilterAnchors(anchors));
   return anchors;
 }
 
+function getPhysicalFilterLayoutCacheKey(physicalModels) {
+  const viewportWidth = Math.round(state.stageWidth || stage.clientWidth || window.innerWidth || 0);
+  const viewportHeight = Math.round(state.stageHeight || stage.clientHeight || window.innerHeight || 0);
+  const viewportMode = viewportWidth <= MOBILE_TITLE_BREAKPOINT ? "mobile" : "desktop";
+  const sizeBucket = viewportMode === "mobile"
+    ? `${Math.round(Math.min(viewportWidth, viewportHeight) / 64) * 64}:${Math.round(
+        Math.max(viewportWidth, viewportHeight) / 64
+      ) * 64}`
+    : `${Math.round(viewportWidth / 96) * 96}:${Math.round(viewportHeight / 96) * 96}`;
+  const slugs = physicalModels.map((model) => model.slug).sort().join(",");
+  return `${viewportMode}:${sizeBucket}:${slugs}`;
+}
+
+function clonePhysicalFilterAnchors(anchorMap) {
+  const cloned = new Map();
+  for (const [slug, anchor] of anchorMap.entries()) {
+    cloned.set(slug, {
+      ax: Number(anchor.ax),
+      ay: Number(anchor.ay),
+      bx: Number(anchor.bx),
+      by: Number(anchor.by)
+    });
+  }
+  return cloned;
+}
+
 function applyPhysicalFilterAnchors(anchorMap) {
+  viewportSceneIndex = null;
   clearPhysicalFilterAnchors();
   if (!(anchorMap instanceof Map) || !anchorMap.size) {
     return;
@@ -7782,6 +8753,22 @@ function updateViewportSize() {
   const vv = window.visualViewport;
   state.stageWidth = stage.clientWidth || vv?.width || window.innerWidth || 1;
   state.stageHeight = stage.clientHeight || vv?.height || window.innerHeight || 1;
+  updateOverviewCaseInsets();
+}
+
+function updateOverviewCaseInsets() {
+  const stageRect = stage.getBoundingClientRect();
+  const { top, bottom } = getViewportFitPadding(stageRect);
+  const topChrome = window.innerWidth <= 1024
+    ? [...document.querySelectorAll(".site-info-line")].at(-1)
+    : document.querySelector(".top-bar");
+  const chromeBottom = topChrome?.getBoundingClientRect().bottom ?? stageRect.top;
+  const topWithGap = Math.max(top, chromeBottom - stageRect.top + UI_SPACE_HALF);
+  const topInset = Math.min(topWithGap, state.stageHeight * 0.33);
+  const menuBottom = window.innerWidth <= 1024
+    ? (document.querySelector(".top-bar")?.getBoundingClientRect().bottom ?? stageRect.bottom) - stageRect.top
+    : stageRect.bottom - stageRect.top;
+  state.overviewCaseInsets = { top: topInset, bottom, menuBottom };
 }
 
 function getFallbackProjectTitleWidth(project) {
@@ -7806,6 +8793,7 @@ function getMeasuredProjectTitleWidth(slug, project) {
 }
 
 function applyGeometryFieldsToModel(model, geometry) {
+  viewportSceneIndex = null;
   if (!model || !geometry) {
     return;
   }
@@ -7854,6 +8842,7 @@ function refreshMediaLayoutsFromDOM() {
   if (!nodeBySlug.size) {
     return false;
   }
+  viewportSceneIndex = null;
   let changed = false;
   for (const model of modelBySlug.values()) {
     if (model.nodeType === "content" && !nodeBySlug.has(model.slug)) {
@@ -7888,23 +8877,19 @@ function applyNodeMediaLayout(slug, mediaLayoutFar, mediaLayoutClose = mediaLayo
     return;
   }
   const mediaWrap = node.querySelector(".project-media-wrap");
-  const mediaEls = [...node.querySelectorAll(".project-media")];
+  const mediaElsByIndex = new Map(
+    [...node.querySelectorAll(".project-media")].map((mediaEl) => [
+      Number.parseInt(mediaEl.dataset.mediaIndex || "-1", 10),
+      mediaEl
+    ])
+  );
   for (const [index, mediaFar] of mediaLayoutFar.entries()) {
-    const img = mediaEls[index];
-    if (!img) {
-      continue;
-    }
+    const mediaEl = mediaElsByIndex.get(index);
     const mediaClose = mediaLayoutClose[index] || mediaFar;
-    img.style.setProperty("--mx-far", `${mediaFar.x}px`);
-    img.style.setProperty("--my-far", `${mediaFar.y}px`);
-    img.style.setProperty("--mx-close", `${mediaClose.x}px`);
-    img.style.setProperty("--my-close", `${mediaClose.y}px`);
-    // Keep legacy vars for any debug/runtime fallback paths.
-    img.style.setProperty("--mx", `${mediaFar.x}px`);
-    img.style.setProperty("--my", `${mediaFar.y}px`);
-    img.style.setProperty("--mw", `${mediaFar.w}px`);
-    img.style.setProperty("--mh", `${mediaFar.h}px`);
-    img.style.setProperty("--mr", mediaFar.r || "0deg");
+    if (mediaEl) {
+      const mediaFrame = mediaEl.closest(".project-media-frame") || mediaEl;
+      applyProjectMediaFrameLayout(mediaFrame, mediaFar, mediaClose);
+    }
 
     const note = mediaWrap?.querySelector(`.project-media-note[data-media-index="${index}"]`);
     if (note) {
@@ -7915,6 +8900,27 @@ function applyNodeMediaLayout(slug, mediaLayoutFar, mediaLayoutClose = mediaLayo
   const details = node.querySelector(".project-details");
   const model = modelBySlug.get(slug);
   applyProjectDetailsLayout(details, getDisplayProject(model));
+}
+
+function applyProjectMediaFrameLayout(frame, far, close) {
+  frame.style.setProperty("--mx-far", `${far.x}px`);
+  frame.style.setProperty("--my-far", `${far.y}px`);
+  frame.style.setProperty("--mx-close", `${close.x}px`);
+  frame.style.setProperty("--my-close", `${close.y}px`);
+  frame.style.setProperty("--mx", `${far.x}px`);
+  frame.style.setProperty("--my", `${far.y}px`);
+  frame.style.setProperty("--mw", `${far.w}px`);
+  frame.style.setProperty("--mh", `${far.h}px`);
+  frame.style.setProperty("--mr", far.r || "0deg");
+  if (frame.classList.contains("is-vector-logo")) {
+    frame.style.setProperty("--logo-min-width-mobile", `${getMobileVectorLogoOverviewWidth(far)}px`);
+  } else if (frame.classList.contains("is-overview-medium")) {
+    frame.style.setProperty("--overview-medium-min-width", `${getOverviewMediaWidth(far, true)}px`);
+    frame.style.setProperty("--overview-medium-desktop-min-width", `${getOverviewMediaWidth(far, false)}px`);
+  }
+  if (frame.classList.contains("is-vector-logo") || frame.classList.contains("is-overview-medium")) {
+    frame.style.setProperty("--media-overview-height-ratio", far.h / far.w);
+  }
 }
 
 function createProjectMediaNote(contentItem, mediaIndex, mediaFar, mediaClose) {
@@ -7940,10 +8946,10 @@ function createProjectMediaNote(contentItem, mediaIndex, mediaFar, mediaClose) {
     textLines.push(head);
   }
 
-  if (descriptionText) {
+  for (const paragraph of splitUiTextParagraphs(descriptionText)) {
     const body = document.createElement("p");
     body.className = "project-media-note-body ui-text-line";
-    body.textContent = descriptionText;
+    appendInlineMarkdownLinks(body, paragraph);
     note.append(body);
     textLines.push(body);
   }
@@ -8026,8 +9032,11 @@ function estimateNodeGeometry(
   const titleWidth = Number.isFinite(titleWidthOverride) && titleWidthOverride > 0 ? titleWidthOverride : getFallbackProjectTitleWidth(project);
 
   const farBox = getProjectTextBox(titleWidth);
-  const closeTextBox = getProjectTextBox(titleWidth);
-  const closeVerticalReserve = getProjectCloseBodyTextVerticalReserve(project, titleWidth);
+  const rootDetails = !isContentNodeProject(project) && !isPhysicalItemProject(project)
+    ? getProjectDetailsCollisionBox(project, titleWidth, project.slug)
+    : null;
+  const closeTextBox = rootDetails ? unionBox(farBox, convertTextBoxToMediaSpace(rootDetails, MAX_ZOOM)) : farBox;
+  const closeVerticalReserve = rootDetails ? 0 : getProjectCloseBodyTextVerticalReserve(project, titleWidth);
 
   const closeItems = Array.isArray(mediaItemsClose) ? mediaItemsClose : mediaItemsFar;
   const mediaBoundsFar = getMediaBounds(mediaItemsFar);
@@ -8116,42 +9125,2112 @@ function getMediaBounds(mediaItems) {
   return bounds;
 }
 
+function initCanvasGraphTextLayer() {
+  if (!USE_CANVAS_GRAPH_TEXT_LAYER || !stage) {
+    return;
+  }
+  graphTextCanvas = document.createElement("canvas");
+  graphTextCanvas.className = "graph-text-layer";
+  graphTextCanvas.setAttribute("aria-hidden", "true");
+  graphTextCtx = graphTextCanvas.getContext("2d", {
+    alpha: true,
+    desynchronized: true
+  });
+  if (!graphTextCtx) {
+    graphTextCanvas.remove();
+    graphTextCanvas = null;
+    return;
+  }
+  stage.classList.add("has-canvas-graph-text");
+  stage.append(graphTextCanvas);
+}
+
+function resizeCanvasGraphTextLayer() {
+  if (!graphTextCanvas || !graphTextCtx) {
+    return false;
+  }
+  const width = Math.max(1, Math.round(state.stageWidth || stage.clientWidth || window.innerWidth || 1));
+  const height = Math.max(1, Math.round(state.stageHeight || stage.clientHeight || window.innerHeight || 1));
+  const pixelRatio = clamp(window.devicePixelRatio || 1, 1, isMobileMediaMode() ? 1.5 : 2);
+  if (
+    width === graphTextCanvasWidth &&
+    height === graphTextCanvasHeight &&
+    Math.abs(pixelRatio - graphTextCanvasPixelRatio) < 0.001
+  ) {
+    return false;
+  }
+  graphTextCanvasWidth = width;
+  graphTextCanvasHeight = height;
+  graphTextCanvasPixelRatio = pixelRatio;
+  graphTextCanvas.width = Math.max(1, Math.round(width * pixelRatio));
+  graphTextCanvas.height = Math.max(1, Math.round(height * pixelRatio));
+  graphTextCanvas.style.width = `${width}px`;
+  graphTextCanvas.style.height = `${height}px`;
+  graphTextCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  return true;
+}
+
+function graphWorldToScreen(x, y) {
+  const fallbackWidth = Math.max(1, Math.round(state.stageWidth || stage?.clientWidth || window.innerWidth || 1));
+  const fallbackHeight = Math.max(1, Math.round(state.stageHeight || stage?.clientHeight || window.innerHeight || 1));
+  const width = USE_WEBGL_GRAPH_TEXT_LAYER ? graphWebglTextWidth || fallbackWidth : graphTextCanvasWidth || fallbackWidth;
+  const height = USE_WEBGL_GRAPH_TEXT_LAYER ? graphWebglTextHeight || fallbackHeight : graphTextCanvasHeight || fallbackHeight;
+  return {
+    x: width * 0.5 + (x - state.viewX) * state.viewZoom,
+    y: height * 0.5 + (y - state.viewY) * state.viewZoom
+  };
+}
+
+function getCanvasGraphTextBounds(model, project) {
+  const textBounds = getModelProjectTextWorldBoundsAtZoom(model, state.viewZoom, { useModelPosition: true });
+  if (textBounds) {
+    return textBounds;
+  }
+  const position = getModelPositionAtZoom(model, state.viewZoom);
+  const width = getFallbackProjectTitleWidth(project);
+  const labelScale = 1 / Math.max(0.0001, state.viewZoom);
+  return {
+    minX: position.x - 12 * labelScale,
+    maxX: position.x + width * labelScale,
+    minY: position.y - 12 * labelScale,
+    maxY: position.y + 24 * labelScale
+  };
+}
+
+function renderCanvasGraphTextLayer() {
+  if (!graphTextCanvas || !graphTextCtx) {
+    return;
+  }
+  resizeCanvasGraphTextLayer();
+
+  const ctx = graphTextCtx;
+  ctx.clearRect(0, 0, graphTextCanvasWidth, graphTextCanvasHeight);
+  graphTextHitBoxes = [];
+
+  const fontSize = isMobileViewport() ? 24 : 23;
+  const dotRadius = isMobileViewport() ? 4.5 : 4;
+  ctx.font = `${fontSize}px "Courier New", monospace`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#000";
+
+  const drawItems = [];
+  for (const model of modelBySlug.values()) {
+    if (!model.visible) {
+      continue;
+    }
+    const project = getDisplayProject(model);
+    if (!project?.title) {
+      continue;
+    }
+    const worldBounds = getCanvasGraphTextBounds(model, project);
+    if (!worldBounds) {
+      continue;
+    }
+    const min = graphWorldToScreen(worldBounds.minX, worldBounds.minY);
+    const max = graphWorldToScreen(worldBounds.maxX, worldBounds.maxY);
+    const left = Math.min(min.x, max.x);
+    const right = Math.max(min.x, max.x);
+    const top = Math.min(min.y, max.y);
+    const bottom = Math.max(min.y, max.y);
+    if (right < -80 || left > graphTextCanvasWidth + 80 || bottom < -80 || top > graphTextCanvasHeight + 80) {
+      continue;
+    }
+    drawItems.push({ model, project, left, right, top, bottom });
+  }
+
+  drawItems.sort((a, b) => {
+    if (a.model.slug === state.focusedSlug) {
+      return 1;
+    }
+    if (b.model.slug === state.focusedSlug) {
+      return -1;
+    }
+    return 0;
+  });
+
+  for (const item of drawItems) {
+    const midY = (item.top + item.bottom) * 0.5;
+    const dotX = item.left + dotRadius + 2;
+    const textX = dotX + dotRadius + 14;
+    const textMetrics = ctx.measureText(item.project.title);
+    const textW = Math.max(1, textMetrics.width);
+    const hitLeft = dotX - dotRadius - 12;
+    const hitTop = midY - Math.max(18, fontSize * 0.7);
+    const hitRight = textX + textW + 16;
+    const hitBottom = midY + Math.max(18, fontSize * 0.7);
+
+    ctx.globalAlpha = item.model.slug === state.focusedSlug ? 1 : 0.94;
+    ctx.beginPath();
+    ctx.arc(dotX, midY, item.model.slug === state.focusedSlug ? dotRadius * 1.35 : dotRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillText(item.project.title, textX, midY + 0.5);
+    graphTextHitBoxes.push({
+      slug: item.model.slug,
+      minX: hitLeft,
+      maxX: hitRight,
+      minY: hitTop,
+      maxY: hitBottom
+    });
+  }
+  ctx.globalAlpha = 1;
+}
+
+function hitTestCanvasGraphText(clientX, clientY) {
+  if (!USE_CANVAS_GRAPH_TEXT_LAYER || !graphTextCanvas || !graphTextHitBoxes.length) {
+    return null;
+  }
+  const rect = graphTextCanvas.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  for (let i = graphTextHitBoxes.length - 1; i >= 0; i -= 1) {
+    const hit = graphTextHitBoxes[i];
+    if (x >= hit.minX && x <= hit.maxX && y >= hit.minY && y <= hit.maxY) {
+      return hit;
+    }
+  }
+  return null;
+}
+
+function focusCanvasGraphTextHit(hit) {
+  if (!hit?.slug) {
+    return false;
+  }
+  const model = modelBySlug.get(hit.slug);
+  if (!model || !model.visible) {
+    return false;
+  }
+  const project = getDisplayProject(model);
+  if (
+    !state.deepProjectSlug &&
+    state.focusedSlug === hit.slug &&
+    project &&
+    hasProjectInnerContent(project)
+  ) {
+    setDeepProject(hit.slug, { animate: true });
+    return true;
+  }
+  focusProject(hit.slug);
+  return true;
+}
+
+function initGraphTextLayer() {
+  if (USE_WEBGL_GRAPH_TEXT_LAYER) {
+    if (USE_WEBGL_GRAPH_MEDIA && graphWebglMediaRenderer) {
+      stage?.classList.add("has-webgl-graph-text");
+      return;
+    }
+    initWebglGraphTextLayer();
+    return;
+  }
+  initCanvasGraphTextLayer();
+}
+
+function renderGraphTextLayer() {
+  if (USE_WEBGL_GRAPH_TEXT_LAYER) {
+    if (USE_WEBGL_GRAPH_MEDIA && graphWebglMediaRenderer) {
+      graphWebglTextItemsForRenderer = [];
+      return;
+    }
+    renderWebglGraphTextLayer();
+    return;
+  }
+  renderCanvasGraphTextLayer();
+}
+
+function initWebglGraphTextLayer() {
+  if (!USE_WEBGL_GRAPH_TEXT_LAYER || !stage || graphWebglTextRenderer) {
+    return;
+  }
+  try {
+    graphWebglTextRenderer = new ThreeModule.WebGLRenderer({
+      alpha: true,
+      antialias: false,
+      powerPreference: "low-power"
+    });
+  } catch (error) {
+    console.warn("[graph-text-webgl] unavailable", error);
+    graphWebglTextRenderer = null;
+    return;
+  }
+  graphWebglTextRenderer.setClearColor(0x000000, 0);
+  if ("outputColorSpace" in graphWebglTextRenderer && ThreeModule.SRGBColorSpace) {
+    graphWebglTextRenderer.outputColorSpace = ThreeModule.SRGBColorSpace;
+  }
+  graphWebglTextRenderer.domElement.className = "graph-webgl-text-layer";
+  graphWebglTextRenderer.domElement.setAttribute("aria-hidden", "true");
+  graphWebglTextScene = new ThreeModule.Scene();
+  graphWebglTextCamera = new ThreeModule.OrthographicCamera(0, 1, 1, 0, -10, 10);
+  stage.classList.add("has-webgl-graph-text");
+  stage.append(graphWebglTextRenderer.domElement);
+}
+
+function resizeWebglGraphTextLayer() {
+  if (!graphWebglTextRenderer || !graphWebglTextCamera) {
+    return false;
+  }
+  const width = Math.max(1, Math.round(state.stageWidth || stage.clientWidth || window.innerWidth || 1));
+  const height = Math.max(1, Math.round(state.stageHeight || stage.clientHeight || window.innerHeight || 1));
+  const pixelRatio = clamp(window.devicePixelRatio || 1, 1, isMobileMediaMode() ? 1.5 : 2);
+  if (
+    width === graphWebglTextWidth &&
+    height === graphWebglTextHeight &&
+    Math.abs((graphWebglTextRenderer.getPixelRatio?.() || 1) - pixelRatio) < 0.001
+  ) {
+    return false;
+  }
+  graphWebglTextWidth = width;
+  graphWebglTextHeight = height;
+  graphWebglTextRenderer.setPixelRatio(pixelRatio);
+  graphWebglTextRenderer.setSize(width, height, false);
+  graphWebglTextCamera.left = 0;
+  graphWebglTextCamera.right = width;
+  graphWebglTextCamera.top = height;
+  graphWebglTextCamera.bottom = 0;
+  graphWebglTextCamera.updateProjectionMatrix();
+  return true;
+}
+
+function getWebglGraphTextKey(project, mode, detailsLevel, titleVisibility = 1) {
+  const titleBucket = Math.round(clamp(Number(titleVisibility) || 0, 0, 1) * 20);
+  return [
+	    project.slug,
+	    mode,
+	    detailsLevel,
+	    titleBucket,
+	    project.title || "",
+	    detailsLevel > OVERVIEW_TITLE ? getGraphProjectDetailsMaxWidth(project) : 0,
+	    !state.deepProjectSlug && hasProjectDepthAction(project) ? "more" : "nomore"
+	  ].join("|");
+}
+
+function normalizeWebglGraphTextCanvasSize(value) {
+  return Math.max(8, Math.ceil(value));
+}
+
+function drawRoundedRectPath(ctx, x, y, width, height, radius) {
+  const r = Math.max(0, Math.min(radius, width * 0.5, height * 0.5));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + width - r, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+  ctx.lineTo(x + width, y + height - r);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+  ctx.lineTo(x + r, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function getCanvasTextParts(text) {
+  const raw = String(text || "");
+  if (!raw) {
+    return [];
+  }
+  const parts = [];
+  const inlineMarkdownLinkRe = /\[([^\]]+)\]\(([^)]+)\)/g;
+  let lastIndex = 0;
+  let match;
+  while ((match = inlineMarkdownLinkRe.exec(raw))) {
+    const [fullMatch, labelRaw, hrefRaw] = match;
+    const textBefore = raw.slice(lastIndex, match.index);
+    if (textBefore) {
+      parts.push({ text: textBefore, link: false });
+    }
+    const label = String(labelRaw || "").trim();
+    const href = String(hrefRaw || "").trim();
+    parts.push({ text: label && href ? label : fullMatch, link: Boolean(label && href), href });
+    lastIndex = match.index + fullMatch.length;
+  }
+  const tail = raw.slice(lastIndex);
+  if (tail) {
+    parts.push({ text: tail, link: false });
+  }
+  return parts.length ? parts : [{ text: raw, link: false }];
+}
+
+function measureCanvasTextParts(ctx, parts) {
+  return parts.reduce((sum, part) => sum + ctx.measureText(part.text).width, 0);
+}
+
+function drawCanvasTextParts(ctx, parts, x, y, { linkRects = null, lineHeight = 20 } = {}) {
+  let cursorX = x;
+  for (const part of parts) {
+    const width = ctx.measureText(part.text).width;
+    ctx.fillText(part.text, cursorX, y);
+    if (part.link) {
+      const underlineY = y + 7;
+      ctx.beginPath();
+      ctx.moveTo(cursorX, underlineY);
+      ctx.lineTo(cursorX + width, underlineY);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.stroke();
+    }
+    if (part.link && part.href && Array.isArray(linkRects)) {
+      linkRects.push({
+        href: part.href,
+        x: cursorX,
+        y: y - lineHeight * 0.5,
+        width,
+        height: lineHeight
+      });
+    }
+    cursorX += width;
+  }
+  return cursorX;
+}
+
+function wrapCanvasText(ctx, text, maxWidth) {
+  return wrapTextToWidth(text, maxWidth, (line) => ctx.measureText(line).width);
+}
+
+function wrapTextToWidth(text, maxWidth, measure) {
+  const raw = String(text || "").trim();
+  if (!raw) {
+    return [];
+  }
+  const lines = [];
+  for (const paragraph of raw.split(/\r?\n/)) {
+    if (!paragraph.trim()) {
+      if (lines.length && lines.at(-1) !== "") lines.push("");
+      continue;
+    }
+    const words = paragraph.trim().split(/\s+/).filter(Boolean);
+    let line = "";
+    for (const word of words) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && measure(next) > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = next;
+      }
+    }
+    if (line) {
+      lines.push(line);
+    }
+  }
+  return lines;
+}
+
+function getInlineEmphasisParts(text) {
+  const parts = [];
+  const emphasis = /(?<![\\\p{L}\p{N}_*])(?:_([^_\s](?:[^_\r\n]*?[^_\s])?)_|\*([^*\s](?:[^*\r\n]*?[^*\s])?)\*)(?![\p{L}\p{N}_*])/gu;
+  let offset = 0;
+  for (const match of text.matchAll(emphasis)) {
+    if (match.index > offset) parts.push({ text: text.slice(offset, match.index) });
+    parts.push({ text: match[1] ?? match[2], italic: true });
+    offset = match.index + match[0].length;
+  }
+  if (offset < text.length) parts.push({ text: text.slice(offset) });
+  return parts;
+}
+
+function layoutMediaNoteBody(ctx, raw, width, { separateParagraphs = false, singleLine = false } = {}) {
+  const input = raw.split(/\r?\n/).map((line) => line.trim().replace(/\s+/g, " ")).join("\n");
+  const parts = getInlineEmphasisParts(input);
+  const plain = parts.map((part) => part.text).join("");
+  const lines = singleLine ? [plain] : separateParagraphs
+    ? plain.split(/\n\n/).flatMap((paragraph, index) => [
+        ...(index ? [""] : []), ...wrapCanvasText(ctx, paragraph, width)
+      ])
+    : wrapCanvasText(ctx, plain, width);
+  if (!parts.some((part) => part.italic)) return lines.map((text) => ({ text, runs: [{ text }] }));
+
+  let offset = 0;
+  const ranges = parts.map((part) => {
+    const start = offset;
+    offset += part.text.length;
+    return { ...part, start, end: offset };
+  });
+  let cursor = 0;
+  return lines.map((text) => {
+    const start = plain.indexOf(text, cursor);
+    if (!text || start < 0) return { text, runs: [{ text }] };
+    const end = start + text.length;
+    cursor = end;
+    const runs = ranges.filter((range) => range.start < end && range.end > start).map((range) => ({
+      text: plain.slice(Math.max(start, range.start), Math.min(end, range.end)),
+      italic: range.italic
+    }));
+    return { text, runs };
+  });
+}
+
+function getGraphProjectDetailsMaxWidth(project) {
+  return project.about && !isMobileDeepProjectLayoutMode() ? 380 : PROJECT_DETAILS_MAX_WIDTH;
+}
+
+function layoutGraphProjectDetailsRows(ctx, project, maxWidth) {
+  return getProjectDetailsRows(project, { includeMoreLink: true }).flatMap((row) => {
+    const labelText = `${row.label}: `;
+    const labelWidth = ctx.measureText(labelText).width;
+    const valueParts = row.href
+      ? [{ text: row.value, link: true, href: row.href }]
+      : getCanvasTextParts(row.value);
+    if (row.label !== "ABOUT" || valueParts.some((part) => part.link)) {
+      return [{ labelText, labelWidth, valueParts }];
+    }
+
+    const valueWidth = maxWidth - labelWidth;
+    const lines = wrapCanvasText(ctx, row.value, valueWidth);
+    const previous = lines.at(-2)?.split(" ");
+    if (previous?.length > 1 && !lines.at(-1).includes(" ")) {
+      const balancedLastLine = `${previous.at(-1)} ${lines.at(-1)}`;
+      if (ctx.measureText(balancedLastLine).width <= valueWidth) {
+        lines[lines.length - 2] = previous.slice(0, -1).join(" ");
+        lines[lines.length - 1] = balancedLastLine;
+      }
+    }
+    return lines.map((line, index) => ({
+      labelText: index === 0 ? labelText : "",
+      labelWidth,
+      valueParts: [{ text: line }]
+    }));
+  });
+}
+
+function createWebglGraphTextTexture(project, mode, detailsLevel, titleVisibility = 1) {
+  const dotOnly = mode === "dot";
+  const showDetails = !dotOnly && detailsLevel === OVERVIEW_CARD;
+  const fontSize = 13;
+  const lineHeight = 20;
+  const font = `300 ${fontSize}px "JetBrains Mono", "Courier New", monospace`;
+  const bodyText = showDetails && typeof project.detailsText === "string" ? project.detailsText.trim() : "";
+  const hasMoreButton = showDetails && hasProjectDepthAction(project) && !state.deepProjectSlug;
+  const measureCanvas = document.createElement("canvas");
+  const measureCtx = measureCanvas.getContext("2d");
+  measureCtx.font = font;
+  const titleText = String(project.title || "").toUpperCase();
+  const leftPad = PROJECT_TEXT_BOX_PAD_X;
+  const titleTextX = leftPad + PROJECT_DOT_SIZE + UI_SPACE_HALF;
+  const detailsX = leftPad + PROJECT_DETAILS_LEFT;
+  const detailsMaxWidth = getGraphProjectDetailsMaxWidth(project);
+  const rows = showDetails ? layoutGraphProjectDetailsRows(measureCtx, project, detailsMaxWidth - detailsX - leftPad) : [];
+  let width = dotOnly ? PROJECT_DOT_SIZE + leftPad * 2 : titleTextX + Math.ceil(measureCtx.measureText(titleText).width) + leftPad;
+  for (const { labelWidth, valueParts } of rows) {
+    width = Math.max(width, detailsX + Math.ceil(labelWidth + measureCanvasTextParts(measureCtx, valueParts)) + leftPad);
+  }
+  const maxDetailsTextWidth = PROJECT_DETAILS_MAX_WIDTH;
+  const bodyLines = bodyText ? wrapCanvasText(measureCtx, bodyText, maxDetailsTextWidth) : [];
+  for (const line of bodyLines) {
+    width = Math.max(width, detailsX + Math.ceil(measureCtx.measureText(line).width) + leftPad);
+  }
+  const buttonText = "SEE MORE";
+  const buttonW = Math.ceil(measureCtx.measureText(buttonText).width + UI_SPACE_HALF * 2);
+  if (hasMoreButton) {
+    width = Math.max(width, detailsX + buttonW + leftPad);
+  }
+  width = dotOnly ? PROJECT_DOT_SIZE + leftPad * 2 : clamp(width, 80, showDetails ? detailsMaxWidth : 360);
+  let detailsContentHeight = rows.length * lineHeight;
+  if (bodyLines.length) {
+    detailsContentHeight += (rows.length ? UI_TEXT_STACK_GAP : 0) + bodyLines.length * lineHeight;
+  }
+  if (hasMoreButton) {
+    detailsContentHeight += PROJECT_DETAILS_BUTTON_GAP + PROJECT_DETAILS_BUTTON_HEIGHT;
+  }
+  const detailsTop = PROJECT_TEXT_BOX_HEIGHT + PROJECT_DETAILS_TOP_GAP;
+  const height = showDetails ? detailsTop + Math.max(lineHeight, detailsContentHeight) + PROJECT_TEXT_BOX_PAD_Y : PROJECT_TEXT_BOX_HEIGHT + PROJECT_TEXT_BOX_PAD_Y * 2;
+  const pixelRatio = 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = normalizeWebglGraphTextCanvasSize(width * pixelRatio);
+  canvas.height = normalizeWebglGraphTextCanvasSize(height * pixelRatio);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.font = font;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#000";
+
+  const dotX = leftPad + PROJECT_DOT_SIZE * 0.5;
+  const titleY = PROJECT_TEXT_BOX_PAD_Y + PROJECT_TEXT_BOX_HEIGHT * 0.5;
+  const linkRects = [];
+  ctx.beginPath();
+  ctx.arc(dotX, titleY, mode === "focused" ? 5 : 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  if (!dotOnly) {
+    const titleAlpha = mode === "normal" ? clamp(Number(titleVisibility) || 0, 0, 1) : 1;
+    ctx.save();
+    ctx.globalAlpha = titleAlpha;
+    ctx.fillText(titleText, titleTextX, titleY + 0.5);
+    ctx.restore();
+  }
+
+  let moreButtonRect = null;
+  if (showDetails) {
+    let y = detailsTop + lineHeight * 0.5;
+    for (const { labelText, labelWidth, valueParts } of rows) {
+      if (labelText) ctx.fillText(labelText, detailsX, y);
+      drawCanvasTextParts(ctx, valueParts, detailsX + labelWidth, y, {
+        linkRects,
+        lineHeight
+      });
+      y += lineHeight;
+    }
+    if (bodyLines.length) {
+      if (rows.length) y += UI_TEXT_STACK_GAP;
+      for (const line of bodyLines) {
+        ctx.fillText(line, detailsX, y);
+        y += lineHeight;
+      }
+    }
+    if (hasMoreButton) {
+      const buttonH = PROJECT_DETAILS_BUTTON_HEIGHT;
+      const buttonX = detailsX;
+      const buttonY = y + PROJECT_DETAILS_BUTTON_GAP - lineHeight * 0.5;
+      ctx.fillStyle = "rgba(250, 250, 210, 0.86)";
+      drawRoundedRectPath(ctx, buttonX, buttonY, buttonW, buttonH, 10);
+      ctx.fill();
+      ctx.fillStyle = "#000";
+      ctx.fillText(buttonText, buttonX + UI_SPACE_HALF, buttonY + buttonH * 0.5 + 0.5);
+      moreButtonRect = {
+        x: buttonX,
+        y: buttonY,
+        width: buttonW,
+        height: buttonH
+      };
+    }
+  }
+
+  const texture = new ThreeModule.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  texture.minFilter = ThreeModule.LinearFilter;
+  texture.magFilter = ThreeModule.LinearFilter;
+  texture.generateMipmaps = false;
+  if ("colorSpace" in texture && ThreeModule.SRGBColorSpace) {
+    texture.colorSpace = ThreeModule.SRGBColorSpace;
+  }
+
+  return {
+    texture,
+    width,
+    height,
+    moreButtonRect,
+    linkRects
+  };
+}
+
+function createWebglGraphSdfTextLayout(project, mode, detailsLevel, titleVisibility = 1) {
+  const dotOnly = mode === "dot";
+  const showDetails = !dotOnly && detailsLevel === OVERVIEW_CARD;
+  const fontSize = 13;
+  const lineHeight = 20;
+  const font = `300 ${fontSize}px "JetBrains Mono", "Courier New", monospace`;
+  const bodyText = showDetails && typeof project.detailsText === "string" ? project.detailsText.trim() : "";
+  const hasMoreButton = showDetails && hasProjectDepthAction(project) && !state.deepProjectSlug;
+  const measureCanvas = document.createElement("canvas");
+  const measureCtx = measureCanvas.getContext("2d");
+  measureCtx.font = font;
+  const titleText = String(project.title || "").toUpperCase();
+  const leftPad = PROJECT_TEXT_BOX_PAD_X;
+  const titleTextX = leftPad + PROJECT_DOT_SIZE + UI_SPACE_HALF;
+  const detailsX = leftPad + PROJECT_DETAILS_LEFT;
+  const detailsMaxWidth = getGraphProjectDetailsMaxWidth(project);
+  const rows = showDetails ? layoutGraphProjectDetailsRows(measureCtx, project, detailsMaxWidth - detailsX - leftPad) : [];
+  let width = dotOnly ? PROJECT_DOT_SIZE + leftPad * 2 : titleTextX + Math.ceil(measureCtx.measureText(titleText).width) + leftPad;
+  for (const { labelWidth, valueParts } of rows) {
+    width = Math.max(width, detailsX + Math.ceil(labelWidth + measureCanvasTextParts(measureCtx, valueParts)) + leftPad);
+  }
+  const maxDetailsTextWidth = PROJECT_DETAILS_MAX_WIDTH;
+  const bodyLines = bodyText ? wrapCanvasText(measureCtx, bodyText, maxDetailsTextWidth) : [];
+  for (const line of bodyLines) {
+    width = Math.max(width, detailsX + Math.ceil(measureCtx.measureText(line).width) + leftPad);
+  }
+  const buttonText = "SEE MORE";
+  const buttonW = Math.ceil(measureCtx.measureText(buttonText).width + UI_SPACE_HALF * 2);
+  if (hasMoreButton) {
+    width = Math.max(width, detailsX + buttonW + leftPad);
+  }
+  width = dotOnly ? PROJECT_DOT_SIZE + leftPad * 2 : clamp(width, 80, showDetails ? detailsMaxWidth : 360);
+  const bodyHeight = bodyLines.length ? (rows.length ? UI_TEXT_STACK_GAP : 0) + bodyLines.length * lineHeight : 0;
+  let detailsContentHeight = rows.length * lineHeight + bodyHeight;
+  if (hasMoreButton) {
+    detailsContentHeight += PROJECT_DETAILS_BUTTON_GAP + PROJECT_DETAILS_BUTTON_HEIGHT;
+  }
+  const detailsTop = PROJECT_TEXT_BOX_HEIGHT + PROJECT_DETAILS_TOP_GAP;
+  const height = showDetails ? detailsTop + Math.max(lineHeight, detailsContentHeight) + PROJECT_TEXT_BOX_PAD_Y : PROJECT_TEXT_BOX_HEIGHT + PROJECT_TEXT_BOX_PAD_Y * 2;
+  const drawItems = [];
+  const linkRects = [];
+  const dotX = leftPad + PROJECT_DOT_SIZE * 0.5;
+  const titleY = PROJECT_TEXT_BOX_PAD_Y + PROJECT_TEXT_BOX_HEIGHT * 0.5;
+  drawItems.push({
+    kind: "dot",
+    x: dotX,
+    y: titleY,
+    radius: mode === "focused" ? 5 : 3.5,
+    opacity: 1
+  });
+  if (!dotOnly) {
+    const titleAlpha = mode === "normal" ? clamp(Number(titleVisibility) || 0, 0, 1) : 1;
+    drawItems.push({
+      kind: "text",
+      text: titleText,
+      x: titleTextX,
+      y: titleY + 0.5,
+      fontSize,
+      opacity: titleAlpha
+    });
+  }
+  let moreButtonRect = null;
+  if (showDetails) {
+    let y = detailsTop + lineHeight * 0.5;
+    for (const { labelText, labelWidth, valueParts } of rows) {
+      if (labelText) {
+        drawItems.push({
+          kind: "text",
+          text: labelText,
+          x: detailsX,
+          y,
+          fontSize,
+          opacity: 1
+        });
+      }
+      let cursorX = detailsX + labelWidth;
+      for (const part of valueParts) {
+        const partText = String(part.text || "");
+        if (!partText) {
+          continue;
+        }
+        const partWidth = measureCtx.measureText(partText).width;
+        drawItems.push({
+          kind: "text",
+          text: partText,
+          x: cursorX,
+          y,
+          fontSize,
+          opacity: 1
+        });
+        if (part.link && part.href) {
+          linkRects.push({
+            href: part.href,
+            x: cursorX,
+            y: y - lineHeight * 0.5,
+            width: partWidth,
+            height: lineHeight
+          });
+          drawItems.push({
+            kind: "rect",
+            x: cursorX + partWidth * 0.5,
+            y: y + 7,
+            width: partWidth,
+            height: 1,
+            color: 0x000000,
+            opacity: 1
+          });
+        }
+        cursorX += partWidth;
+      }
+      y += lineHeight;
+    }
+    if (bodyLines.length) {
+      if (rows.length) y += UI_TEXT_STACK_GAP;
+      for (const line of bodyLines) {
+        drawItems.push({
+          kind: "text",
+          text: line,
+          x: detailsX,
+          y,
+          fontSize,
+          opacity: 1
+        });
+        y += lineHeight;
+      }
+    }
+    if (hasMoreButton) {
+      const buttonH = PROJECT_DETAILS_BUTTON_HEIGHT;
+      const buttonX = detailsX;
+      const buttonY = y + PROJECT_DETAILS_BUTTON_GAP - lineHeight * 0.5;
+      drawItems.push({
+        kind: "roundRect",
+        x: buttonX + buttonW * 0.5,
+        y: buttonY + buttonH * 0.5,
+        width: buttonW,
+        height: buttonH,
+        radius: 10,
+        color: 0xfafad2,
+        opacity: 0.86
+      });
+      drawItems.push({
+        kind: "text",
+        text: buttonText,
+        x: buttonX + UI_SPACE_HALF,
+        y: buttonY + buttonH * 0.5 + 0.5,
+        fontSize,
+        opacity: 1
+      });
+      moreButtonRect = {
+        x: buttonX,
+        y: buttonY,
+        width: buttonW,
+        height: buttonH
+      };
+    }
+  }
+  return {
+    width,
+    height,
+    moreButtonRect,
+    linkRects,
+    drawItems
+  };
+}
+
+function getWebglGraphSdfTextLayout(project, mode, detailsLevel, titleVisibility = 1) {
+  const key = getWebglGraphTextKey(project, mode, detailsLevel, titleVisibility);
+  const cached = graphWebglSdfTextLayoutByKey.get(key);
+  if (cached) {
+    return { ...cached, key };
+  }
+  const created = createWebglGraphSdfTextLayout(project, mode, detailsLevel, titleVisibility);
+  graphWebglSdfTextLayoutByKey.set(key, created);
+  return { ...created, key };
+}
+
+function pushWebglGraphSdfDrawItems(
+  textItems,
+  {
+    drawItems = [],
+    keyPrefix = "sdf",
+    slug = "",
+    screenLeft = 0,
+    screenTop = 0,
+    opacity = 1,
+    renderOrder = 80,
+    color = 0x000000,
+    z = 2
+  } = {}
+) {
+  if (!Array.isArray(drawItems) || !drawItems.length || !Array.isArray(textItems)) {
+    return;
+  }
+  const safeZoom = Math.max(0.0001, state.viewZoom);
+  const safeOpacity = clamp(Number(opacity) || 0, 0, 1);
+  for (const [drawIndex, drawItem] of drawItems.entries()) {
+    const itemOpacity =
+      safeOpacity * (Number.isFinite(Number(drawItem.opacity)) ? Number(drawItem.opacity) : 1);
+    if (itemOpacity <= 0.001) {
+      continue;
+    }
+    const key = `${keyPrefix}:${drawIndex}`;
+    const x = state.viewX + (screenLeft + (Number(drawItem.x) || 0) - graphWebglTextWidth * 0.5) / safeZoom;
+    const y = state.viewY + (screenTop + (Number(drawItem.y) || 0) - graphWebglTextHeight * 0.5) / safeZoom;
+    if (drawItem.atlasEntry) {
+      const { width, height } = drawItem.atlasEntry;
+      textItems.push({
+        ...drawItem.atlasEntry,
+        key,
+        slug,
+        text: drawItem.text,
+        x: x + width / (2 * safeZoom),
+        y,
+        z,
+        width: width / safeZoom,
+        height: height / safeZoom,
+        renderOrder,
+        opacity: itemOpacity
+      });
+      continue;
+    }
+    if (drawItem.kind === "text") {
+      textItems.push({
+        kind: "sdfText",
+        key,
+        slug,
+        text: drawItem.text,
+        italic: drawItem.italic,
+        x,
+        y,
+        z,
+        fontSize: (Number(drawItem.fontSize) || 13) / safeZoom,
+        renderOrder,
+        opacity: itemOpacity,
+        color
+      });
+    } else if (drawItem.kind === "dot") {
+      textItems.push({
+        kind: "sdfDot",
+        key,
+        slug,
+        x,
+        y,
+        z,
+        radius: (Number(drawItem.radius) || 3.5) / safeZoom,
+        renderOrder: renderOrder + 1,
+        opacity: itemOpacity,
+        color
+      });
+    } else if (drawItem.kind === "rect") {
+      textItems.push({
+        kind: "sdfRect",
+        key,
+        slug,
+        x,
+        y,
+        z: Math.max(0, z - 1),
+        width: (Number(drawItem.width) || 1) / safeZoom,
+        height: (Number(drawItem.height) || 1) / safeZoom,
+        renderOrder: renderOrder - 1,
+        opacity: itemOpacity,
+        color: drawItem.color || color
+      });
+    } else if (drawItem.kind === "roundRect") {
+      textItems.push({
+        kind: "sdfRoundRect",
+        key,
+        slug,
+        x,
+        y,
+        z: Math.max(0, z - 1),
+        width: (Number(drawItem.width) || 1) / safeZoom,
+        height: (Number(drawItem.height) || 1) / safeZoom,
+        radius: (Number(drawItem.radius) || 0) / safeZoom,
+        renderOrder: renderOrder - 1,
+        opacity: itemOpacity,
+        color: drawItem.color || color
+      });
+    }
+  }
+}
+
+function getWebglGraphTextTexture(project, mode, detailsLevel, titleVisibility = 1) {
+  const key = getWebglGraphTextKey(project, mode, detailsLevel, titleVisibility);
+  const cached = graphWebglTextTextureByKey.get(key);
+  if (cached) {
+    return { ...cached, key };
+  }
+  const created = createWebglGraphTextTexture(project, mode, detailsLevel, titleVisibility);
+  graphWebglTextTextureByKey.set(key, created);
+  return { ...created, key };
+}
+
+function createWebglGraphTextAtlasPage() {
+  const canvas = document.createElement("canvas");
+  canvas.width = GRAPH_WEBGL_TEXT_ATLAS_SIZE;
+  canvas.height = GRAPH_WEBGL_TEXT_ATLAS_SIZE;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const texture = new ThreeModule.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  texture.flipY = true;
+  texture.minFilter = ThreeModule.LinearFilter;
+  texture.magFilter = ThreeModule.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.wrapS = ThreeModule.ClampToEdgeWrapping;
+  texture.wrapT = ThreeModule.ClampToEdgeWrapping;
+  if ("colorSpace" in texture && ThreeModule.SRGBColorSpace) {
+    texture.colorSpace = ThreeModule.SRGBColorSpace;
+  }
+  const page = {
+    index: graphWebglTextAtlasPages.length,
+    canvas,
+    ctx,
+    texture,
+    x: GRAPH_WEBGL_TEXT_ATLAS_PADDING,
+    y: GRAPH_WEBGL_TEXT_ATLAS_PADDING,
+    rowHeight: 0
+  };
+  graphWebglTextAtlasPages.push(page);
+  return page;
+}
+
+function allocateWebglGraphTextAtlasRect(width, height) {
+  const safeWidth = Math.ceil(Number(width) || 1);
+  const safeHeight = Math.ceil(Number(height) || 1);
+  const paddedWidth = safeWidth + GRAPH_WEBGL_TEXT_ATLAS_PADDING;
+  const paddedHeight = safeHeight + GRAPH_WEBGL_TEXT_ATLAS_PADDING;
+  const pages = graphWebglTextAtlasPages.length ? graphWebglTextAtlasPages : [createWebglGraphTextAtlasPage()];
+  for (const page of pages) {
+    if (page.x + paddedWidth > GRAPH_WEBGL_TEXT_ATLAS_SIZE) {
+      page.x = GRAPH_WEBGL_TEXT_ATLAS_PADDING;
+      page.y += page.rowHeight + GRAPH_WEBGL_TEXT_ATLAS_PADDING;
+      page.rowHeight = 0;
+    }
+    if (page.y + paddedHeight <= GRAPH_WEBGL_TEXT_ATLAS_SIZE) {
+      const rect = { page, x: page.x, y: page.y, width: safeWidth, height: safeHeight };
+      page.x += paddedWidth;
+      page.rowHeight = Math.max(page.rowHeight, safeHeight);
+      return rect;
+    }
+  }
+  const page = createWebglGraphTextAtlasPage();
+  const rect = {
+    page,
+    x: page.x,
+    y: page.y,
+    width: safeWidth,
+    height: safeHeight
+  };
+  page.x += paddedWidth;
+  page.rowHeight = Math.max(page.rowHeight, safeHeight);
+  return rect;
+}
+
+function packWebglGraphCanvasIntoTextAtlas(key, sourceCanvas, width, height, extra = {}) {
+  const sourceWidth = Math.max(1, Math.round(Number(sourceCanvas?.width) || width));
+  const sourceHeight = Math.max(1, Math.round(Number(sourceCanvas?.height) || height));
+  const rect = allocateWebglGraphTextAtlasRect(sourceWidth, sourceHeight);
+  rect.page.ctx.clearRect(rect.x, rect.y, rect.width, rect.height);
+  rect.page.ctx.drawImage(sourceCanvas, rect.x, rect.y, rect.width, rect.height);
+  rect.page.texture.needsUpdate = true;
+  const size = GRAPH_WEBGL_TEXT_ATLAS_SIZE;
+  const u0 = rect.x / size;
+  const u1 = (rect.x + rect.width) / size;
+  const v0 = 1 - (rect.y + rect.height) / size;
+  const v1 = 1 - rect.y / size;
+  const entry = {
+    texture: rect.page.texture,
+    atlasKey: `graph-text-atlas:${rect.page.index}`,
+    textureKey: key,
+    uvRect: [u0, v0, u1, v1],
+    width,
+    height,
+    ...extra
+  };
+  return entry;
+}
+
+function getWebglGraphTextAtlasTexture(project, mode, detailsLevel, titleVisibility = 1) {
+  const key = getWebglGraphTextKey(project, mode, detailsLevel, titleVisibility);
+  const cached = graphWebglTextAtlasEntryByKey.get(key);
+  if (cached) {
+    return { ...cached, key };
+  }
+  const created = createWebglGraphTextTexture(project, mode, detailsLevel, titleVisibility);
+  const entry = packWebglGraphCanvasIntoTextAtlas(key, created.texture?.image, created.width, created.height, {
+    moreButtonRect: created.moreButtonRect,
+    linkRects: created.linkRects || []
+  });
+  created.texture?.dispose?.();
+  graphWebglTextAtlasEntryByKey.set(key, entry);
+  return { ...entry, key };
+}
+
+function createWebglGraphMediaNoteCanvas({ text, kind = "head", width = 240, singleLine = false, runs = null } = {}) {
+  const raw = String(text || "").trim();
+  if (!raw) {
+    return null;
+  }
+  const fontSize = 12;
+  const lineHeight = 18;
+  const pixelRatio = 2;
+  const font = `300 ${fontSize}px "JetBrains Mono", "Courier New", monospace`;
+  const measureCanvas = document.createElement("canvas");
+  const measureCtx = measureCanvas.getContext("2d");
+  measureCtx.font = font;
+  const dotSpace = kind === "head" ? PROJECT_DOT_SIZE + UI_SPACE_HALF : 0;
+  const maxWidth = singleLine ? Math.ceil(measureCtx.measureText(raw).width) + 2 : Math.max(80, Math.min(280, Number(width) || 240));
+  const textMaxWidth = Math.max(40, maxWidth - dotSpace);
+  const lines = kind === "head"
+    ? [{ text: raw.toUpperCase(), runs: [{ text: raw.toUpperCase() }] }]
+    : runs ? [{ text: raw, runs }] : layoutMediaNoteBody(measureCtx, raw, textMaxWidth, { singleLine });
+  if (!lines.length) {
+    return null;
+  }
+  let logicalWidth = dotSpace;
+  for (const { text: line } of lines) {
+    logicalWidth = Math.max(logicalWidth, dotSpace + Math.ceil(measureCtx.measureText(line).width));
+  }
+  logicalWidth = Math.max(12, Math.min(maxWidth, logicalWidth + 2));
+  const logicalHeight = Math.max(lineHeight, lines.length * lineHeight);
+  const canvas = document.createElement("canvas");
+  canvas.width = normalizeWebglGraphTextCanvasSize(logicalWidth * pixelRatio);
+  canvas.height = normalizeWebglGraphTextCanvasSize(logicalHeight * pixelRatio);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.clearRect(0, 0, logicalWidth, logicalHeight);
+  ctx.font = font;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#000";
+  const firstY = lineHeight * 0.5;
+  if (kind === "head") {
+    ctx.beginPath();
+    ctx.arc(PROJECT_DOT_SIZE * 0.5, firstY, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  let y = firstY;
+  for (const { runs: lineRuns } of lines) {
+    let x = dotSpace;
+    for (const run of lineRuns) {
+      ctx.font = run.italic ? `italic ${font}` : font;
+      ctx.fillText(run.text, x, y);
+      x += ctx.measureText(run.text).width;
+    }
+    y += lineHeight;
+  }
+  return {
+    canvas,
+    width: logicalWidth,
+    height: logicalHeight
+  };
+}
+
+function getWebglGraphMediaNoteAtlasTexture(item, kind = "head") {
+  const label = String(item?.noteLabel || "").trim();
+  const description = String(item?.noteDescription || "").trim();
+  const text = kind === "body" ? description : label;
+  if (!text) {
+    return null;
+  }
+  const key = [
+    "media-note",
+    kind,
+    item?.key || "",
+    label,
+    description
+  ].join("|");
+  const cached = graphWebglMediaNoteAtlasEntryByKey.get(key);
+  if (cached) {
+    return { ...cached, key };
+  }
+  const canvasInfo = createWebglGraphMediaNoteCanvas({ text, kind, width: 260 });
+  if (!canvasInfo) {
+    return null;
+  }
+  const entry = packWebglGraphCanvasIntoTextAtlas(key, canvasInfo.canvas, canvasInfo.width, canvasInfo.height);
+  graphWebglMediaNoteAtlasEntryByKey.set(key, entry);
+  return { ...entry, key };
+}
+
+function getWebglGraphMediaNoteSdfWidth() {
+  if (!isMobileDeepProjectLayoutMode()) return CONTENT_MEDIA_NOTE_SDF_WIDTH;
+  const width = state.stageWidth || window.innerWidth;
+  return Math.max(40, Math.min(CONTENT_MEDIA_NOTE_SDF_WIDTH_MOBILE, width - 2 * UI_SPACE_HALF));
+}
+
+function createWebglGraphMediaNoteSdfLayout({ text, kind = "head", width, separateParagraphs = false }) {
+  const raw = String(text || "").trim();
+  if (!raw) {
+    return null;
+  }
+  const fontSize = CONTENT_MEDIA_NOTE_FONT_SIZE;
+  const lineHeight = CONTENT_MEDIA_NOTE_LINE_HEIGHT;
+  const font = `${CONTENT_MEDIA_NOTE_FONT_WEIGHT} ${fontSize}px "JetBrains Mono", "Courier New", monospace`;
+  const measureCanvas = document.createElement("canvas");
+  const measureCtx = measureCanvas.getContext("2d");
+  if (!measureCtx) {
+    return null;
+  }
+  measureCtx.font = font;
+  const dotSpace = kind === "head" ? PROJECT_DOT_SIZE + UI_SPACE_HALF : 0;
+  const textMaxWidth = Math.max(40, width - dotSpace);
+  const lines = kind === "head"
+    ? [{ text: raw.toUpperCase(), runs: [{ text: raw.toUpperCase() }] }]
+    : layoutMediaNoteBody(measureCtx, raw, textMaxWidth, { separateParagraphs });
+  if (!lines.length) {
+    return null;
+  }
+  let logicalWidth = dotSpace;
+  for (const { text: line } of lines) {
+    logicalWidth = Math.max(logicalWidth, dotSpace + Math.ceil(measureCtx.measureText(line).width));
+  }
+  logicalWidth = Math.max(12, Math.min(width, logicalWidth + 2));
+  const logicalHeight = Math.max(lineHeight, lines.length * lineHeight);
+  const drawItems = [];
+  const firstY = lineHeight * 0.5;
+  if (kind === "head") {
+    drawItems.push({
+      kind: "dot",
+      x: PROJECT_DOT_SIZE * 0.5,
+      y: firstY,
+      radius: 3.5,
+      opacity: 1
+    });
+  }
+  let y = firstY;
+  for (const { text: line, runs } of lines) {
+    if (line && [...line].some((char) => !GRAPH_CAPTION_GLYPHS.has(char))) {
+      const key = `media-note-glyph-fallback:${JSON.stringify(runs)}`;
+      let entry = graphWebglMediaNoteAtlasEntryByKey.get(key);
+      if (!entry) {
+        const { canvas, width, height } = createWebglGraphMediaNoteCanvas({ text: line, kind: "body", singleLine: true, runs });
+        entry = packWebglGraphCanvasIntoTextAtlas(key, canvas, width, height);
+        graphWebglMediaNoteAtlasEntryByKey.set(key, entry);
+      }
+      drawItems.push({ kind: "text", text: line, x: dotSpace, y, fontSize, opacity: 1, atlasEntry: entry });
+    } else if (line) {
+      let x = dotSpace;
+      for (const run of runs) {
+        drawItems.push({ kind: "text", text: run.text, italic: run.italic, x, y, fontSize, opacity: 1 });
+        x += measureCtx.measureText(run.text).width;
+      }
+    }
+    y += lineHeight;
+  }
+  return {
+    width: logicalWidth,
+    height: logicalHeight,
+    drawItems
+  };
+}
+
+function getWebglGraphMediaNoteSdfLayout(item, kind = "head") {
+  const label = String(item?.noteLabel || "").trim();
+  const description = String(item?.noteDescription || "").trim();
+  const text = kind === "body" ? description : label;
+  if (!text) {
+    return null;
+  }
+  const layoutWidth = getWebglGraphMediaNoteSdfWidth();
+  const key = [
+    "media-note-sdf",
+    kind,
+    layoutWidth,
+    item?.key || "",
+    label,
+    description,
+    Boolean(item?.separateParagraphs)
+  ].join("|");
+  const cached = graphWebglMediaNoteSdfLayoutByKey.get(key);
+  if (cached) {
+    return { ...cached, key };
+  }
+  const layout = createWebglGraphMediaNoteSdfLayout({
+    text, kind, width: layoutWidth, separateParagraphs: item?.separateParagraphs
+  });
+  if (!layout) {
+    return null;
+  }
+  graphWebglMediaNoteSdfLayoutByKey.set(key, layout);
+  return { ...layout, key };
+}
+
+function getCaseCaptionLayout(label, dotOnly = false) {
+  if (dotOnly) return { kind: "caption", label, dotOnly, width: PROJECT_DOT_SIZE, height: PROJECT_TEXT_BOX_HEIGHT };
+  const maxWidth = getWebglGraphMediaNoteSdfWidth();
+  const mobile = isMobileDeepProjectLayoutMode();
+  const charWidth = mobile ? TITLE_CHAR_WIDTH : CONTENT_MEDIA_NOTE_FONT_SIZE * 0.6;
+  const width = PROJECT_DETAILS_LEFT + Math.ceil(label.length * charWidth) + (mobile ? 0 : 2);
+  const lineCount = width > maxWidth
+    ? wrapTextToWidth(label, maxWidth - PROJECT_DETAILS_LEFT, (line) => line.length * charWidth).length
+    : 1;
+  const height = lineCount * (mobile ? PROJECT_TEXT_BOX_HEIGHT : CONTENT_MEDIA_NOTE_LINE_HEIGHT);
+  return { kind: "caption", label, width: Math.min(width, maxWidth), height };
+}
+
+function getDeepOverviewNoteParts(model, mediaIndex, showBody, dotOnly = !showBody && isMobileDeepProjectLayoutMode()) {
+  const note = getContentProjectNoteData(getDisplayProject(model), mediaIndex, { includeTitleLabel: true });
+  if (!note) return {};
+  const item = {
+    key: `${model.slug}:${mediaIndex}`,
+    noteLabel: note.label,
+    noteDescription: note.description,
+    separateParagraphs: true
+  };
+  return {
+    head: note.label ? getCaseCaptionLayout(note.label, dotOnly) : null,
+    body: showBody ? getWebglGraphMediaNoteSdfLayout(item, "body") : null,
+    attachments: note.attachments.filter(({ kind }) => showBody || kind === "link")
+      .map(item => dotOnly && item.kind === "link" ? { ...item, dotOnly } : item)
+  };
+}
+
+function getDeepOverviewDetailProgress(zoom = state.viewZoom, homeZoom = getActiveOverviewHome().zoom) {
+  const overviewZoom = homeZoom * HOME_LOCK_ZOOM_FACTOR;
+  return clamp((zoom - overviewZoom) / Math.max(0.0001, getCurrentMaxZoom() - overviewZoom), 0, 1);
+}
+
+function getDeepOverviewCaptionBounds(media, part, zoom, progress) {
+  const width = part.width / zoom;
+  const left = media.isWordmark || isMobileDeepProjectLayoutMode()
+    ? media.minX : media.minX - Math.max(0, width - (media.maxX - media.minX)) * 0.5;
+  const gap = lerp(CONTENT_MEDIA_NOTE_GAP_MIN_SCREEN, media.isWordmark ? UI_SPACE_HALF : CONTENT_MEDIA_NOTE_SDF_GAP, progress);
+  const top = media.textOnlyTitle
+    ? (media.minY + media.maxY) * 0.5 - part.height / (2 * zoom)
+    : media.maxY + gap / zoom;
+  return { minX: left, minY: top, maxX: left + width, maxY: top + part.height / zoom };
+}
+
+function getDeepOverviewNoteBounds(media, head, body, zoom, progress, attachments = []) {
+  if (!head && !body && !attachments.length) return { attachmentBoxes: [] };
+  const maxWidth = getWebglGraphMediaNoteSdfWidth();
+  const sizes = attachments.map((item) => {
+    if (item.kind === "audio") return { width: Math.min(258, maxWidth), height: 36 };
+    if (item.kind !== "diagram") return getCaseCaptionLayout(item.label, item.dotOnly);
+    const width = Math.min(item.width, maxWidth);
+    return { width, height: item.height * width / item.width };
+  });
+  const firstPart = head || body || sizes[0];
+  const bounds = getDeepOverviewCaptionBounds(media, firstPart, zoom, progress);
+  const top = head ? bounds.maxY + UI_TEXT_STACK_GAP / zoom : bounds.minY;
+  const bodyBounds = body ? { ...bounds, minY: top, maxX: bounds.minX + body.width / zoom, maxY: top + body.height / zoom } : null;
+  let nextTop = bodyBounds?.maxY ?? (head ? bounds.maxY : bounds.minY);
+  let previousKind = head || body ? "text" : null;
+  const attachmentBoxes = attachments.map((attachment, index) => {
+    const { width, height } = sizes[index];
+    // Use the same optical gap as the heading and paragraph. Audio has no font trim.
+    const kind = attachment.kind === "audio" ? "audio" : "text";
+    if (previousKind) {
+      const trimBottom = previousKind === "text" ? UI_TEXT_TRIM_BOTTOM : 0;
+      const trimTop = kind === "text" ? UI_TEXT_TRIM_TOP : 0;
+      nextTop += (UI_SPACE_UNIT - trimBottom - trimTop) / zoom;
+    }
+    const top = nextTop;
+    nextTop += height / zoom;
+    previousKind = kind;
+    return { attachment, bounds: { minX: bounds.minX, minY: top, maxX: bounds.minX + width / zoom, maxY: top + height / zoom } };
+  });
+  return {
+    headBounds: head ? bounds : null,
+    bodyBounds,
+    attachmentBoxes
+  };
+}
+
+const caseNoteAttachmentNodes = new Map();
+let attachmentProjectSlug = null;
+
+function createCaseCaption(label, href) {
+  const caption = document.createElement(href ? "a" : "span");
+  caption.className = "case-caption";
+  if (href) {
+    caption.href = href;
+    caption.target = "_blank";
+    caption.rel = "noopener noreferrer";
+  }
+  const dot = document.createElement("span");
+  dot.className = "project-dot";
+  dot.setAttribute("aria-hidden", "true");
+  const text = document.createElement("span");
+  text.className = "case-caption-text";
+  text.textContent = label;
+  caption.setAttribute("aria-label", label);
+  caption.append(dot, text);
+  return caption;
+}
+
+function syncCaseNoteAttachments(placements = []) {
+  if (attachmentProjectSlug !== state.deepProjectSlug) {
+    for (const element of caseNoteAttachmentNodes.values()) {
+      element.querySelector("audio")?.pause();
+      element.remove();
+    }
+    caseNoteAttachmentNodes.clear();
+    attachmentProjectSlug = state.deepProjectSlug;
+  }
+
+  const active = new Set();
+  for (const { key, attachment, bounds, opacity } of placements) {
+    const point = graphWorldToScreen(bounds.minX, bounds.minY);
+    const width = (bounds.maxX - bounds.minX) * state.viewZoom;
+    const height = (bounds.maxY - bounds.minY) * state.viewZoom;
+    if (point.x + width < 0 || point.x > state.stageWidth || point.y + height < 0 || point.y > state.stageHeight) continue;
+    active.add(key);
+    let element = caseNoteAttachmentNodes.get(key);
+    if (!element) {
+      element = document.createElement("div");
+      element.className = "case-note-attachment";
+      element.dataset.attachmentKind = attachment.kind;
+      if (attachment.kind === "audio") {
+        const audio = document.createElement("audio");
+        audio.controls = true;
+        audio.preload = "metadata";
+        audio.src = attachment.src;
+        audio.setAttribute("aria-label", attachment.label);
+        element.append(audio);
+      } else if (attachment.kind === "diagram") {
+        element.classList.add("case-diagram");
+        renderDiagram(element, attachment, key);
+      } else {
+        element.append(createCaseCaption(attachment.label, attachment.href));
+      }
+      stage.append(element);
+      caseNoteAttachmentNodes.set(key, element);
+    }
+    element.hidden = false;
+    element.classList.toggle("is-dot-only", Boolean(attachment.dotOnly));
+    element.style.transform = `translate(${point.x}px, ${point.y}px)`;
+    element.style.width = `${width}px`;
+    element.style.height = `${height}px`;
+    element.style.opacity = opacity;
+    element.style.setProperty("--diagram-width", `${width}px`);
+  }
+  for (const [key, element] of caseNoteAttachmentNodes) {
+    if (!active.has(key) && !element.hidden) {
+      element.querySelector("audio")?.pause();
+      element.hidden = true;
+    }
+  }
+}
+
+function getDeepOverviewLayoutBounds(models) {
+  const minZoom = DEEP_ELASTIC_MIN_ZOOM_FLOOR;
+  const maxZoom = getCurrentMaxZoom();
+  return new Map(models.map((model) => {
+    // Reserve captions with their media before the camera starts moving.
+    // Include the anchor so expanding the deep scene at close zoom only adds clearance.
+    let bounds = { minX: model.ax, minY: model.ay, maxX: model.ax, maxY: model.ay };
+    for (let index = 0; index <= 24; index += 1) {
+      const zoom = lerp(minZoom, maxZoom, index / 24);
+      const progress = getDeepOverviewDetailProgress(zoom, MIN_ZOOM);
+      for (const box of getModelMediaWorldBoxesAtZoom(model, zoom, { useDeepScale: true })) {
+        bounds = unionBox(bounds, box);
+        const dotOnly = isMobileDeepProjectLayoutMode() && zoom < getOverviewStepMidZoom(MIN_ZOOM);
+        const { head, attachments } = getDeepOverviewNoteParts(model, box.mediaIndex, false, dotOnly);
+        const { headBounds, attachmentBoxes } = getDeepOverviewNoteBounds(box, head, null, zoom, progress, attachments);
+        if (headBounds) bounds = unionBox(bounds, headBounds);
+        for (const placement of attachmentBoxes) bounds = unionBox(bounds, placement.bounds);
+      }
+    }
+    return [model.slug, bounds];
+  }));
+}
+
+function addDeepOverviewNotes(textItems, detailsVisibility) {
+  const zoom = state.viewZoom;
+  const progress = getDeepOverviewDetailProgress(zoom);
+  const overview = zoom < getOverviewStepMidZoom(getActiveOverviewHome().zoom);
+  const mobileOverview = isMobileDeepProjectLayoutMode() && overview;
+  world.classList.toggle("has-dot-only-captions", mobileOverview);
+  const occupied = [];
+  const bodies = [];
+  const placements = [];
+
+  function placeCaption(attachment, bounds, model, mediaIndex, key, activeLink = false) {
+    occupied.push(bounds);
+    placements.push({ attachment, bounds, key, opacity: 1 });
+    if (activeLink) return;
+    const { x, y } = graphWorldToScreen(bounds.minX, bounds.minY);
+    const pad = attachment.dotOnly ? UI_SPACE_HALF : 0;
+    graphWebglTextHitBoxes.push({
+      minX: x - pad, minY: y, maxX: x + (bounds.maxX - bounds.minX) * zoom + pad,
+      maxY: y + (bounds.maxY - bounds.minY) * zoom,
+      kind: "mediaNote", slug: model.slug, mediaIndex
+    });
+  }
+
+  function drawBody(part, bounds, model, opacity) {
+    const topLeft = graphWorldToScreen(bounds.minX, bounds.minY);
+    pushWebglGraphSdfDrawItems(textItems, {
+      drawItems: part.drawItems,
+      keyPrefix: `sdf:media-note:body:${model.slug}:${part.key}`,
+      slug: model.slug,
+      screenLeft: topLeft.x,
+      screenTop: topLeft.y,
+      opacity,
+      renderOrder: 82,
+      z: 3
+    });
+  }
+
+  for (const model of visibleModels) {
+    for (const box of getModelMediaWorldBoxesAtZoom(model, zoom, { useDeepScale: true, useModelPosition: true })) {
+      occupied.push(box);
+      const focused = state.focusedSlug === model.slug && state.focusedMediaIndex === box.mediaIndex;
+      const screenSize = Math.max(box.maxX - box.minX, box.maxY - box.minY) * zoom;
+      const blockZoom = focused ? state.focusedMediaBlockZoom : 0;
+      const opacity = blockZoom
+        ? Math.max(detailsVisibility, 1 - clamp((blockZoom - zoom) / DEEP_FOCUSED_NOTE_FADE, 0, 1))
+        : detailsVisibility;
+      const showBody = opacity > 0.45 && (focused || screenSize >= 210);
+      const { head, body, attachments } = getDeepOverviewNoteParts(model, box.mediaIndex, showBody, mobileOverview && !showBody);
+      const { headBounds, bodyBounds, attachmentBoxes } = getDeepOverviewNoteBounds(box, head, body, zoom, progress, attachments);
+      if (head) {
+        placeCaption(head, headBounds, model, box.mediaIndex, `${model.slug}-${box.mediaIndex}-caption`);
+      }
+      // Sources are captions. Keep them in the layout even when the prose fades out.
+      const details = [];
+      for (const placement of attachmentBoxes) {
+        if (placement.attachment.kind === "link") {
+          const source = placement.attachment;
+          const active = !overview && showBody;
+          const key = `${model.slug}-${box.mediaIndex}-${source.href}-${active}`;
+          placeCaption(active ? source : { ...source, href: null }, placement.bounds, model, box.mediaIndex, key, active);
+        } else {
+          details.push(placement);
+        }
+      }
+      if (body || details.length) {
+        const bounds = details.reduce((combined, placement) => combined ? unionBox(combined, placement.bounds) : placement.bounds, bodyBounds);
+        const entry = { bounds, bodyBounds, model, mediaIndex: box.mediaIndex, body, opacity, focused, attachmentBoxes: details };
+        if (blockZoom) {
+          bodies.unshift(entry);
+        } else {
+          bodies.push(entry);
+        }
+      }
+    }
+  }
+  for (const entry of bodies) {
+    if (!(entry.focused && entry.attachmentBoxes.length) && occupied.some((box) => boxesOverlap(entry.bounds, box, 4 / zoom))) continue;
+    occupied.push(entry.bounds);
+    if (entry.body) drawBody(entry.body, entry.bodyBounds, entry.model, entry.opacity);
+    for (const [index, placement] of entry.attachmentBoxes.entries()) {
+      placements.push({ ...placement, key: `${entry.model.slug}-${entry.mediaIndex}-${index}`, opacity: entry.opacity });
+    }
+  }
+  syncCaseNoteAttachments(placements);
+}
+
+function warmWebglGraphTextAtlas() {
+  if (!USE_WEBGL_GRAPH_TEXT_LAYER || !USE_WEBGL_GRAPH_MEDIA) {
+    return;
+  }
+  for (const model of modelBySlug.values()) {
+    const project = getDisplayProject(model);
+    if (!project?.title || isContentNodeProject(project)) {
+      continue;
+    }
+    getWebglGraphTextAtlasTexture(project, "normal", 0, 1);
+    getWebglGraphTextAtlasTexture(project, "dot", 0, 1);
+  }
+}
+
+function getOrCreateWebglGraphTextSprite(slug) {
+  let record = graphWebglTextSpritesBySlug.get(slug);
+  if (record) {
+    return record;
+  }
+  const material = new ThreeModule.SpriteMaterial({
+    transparent: true,
+    depthTest: false,
+    depthWrite: false
+  });
+  const sprite = new ThreeModule.Sprite(material);
+  sprite.center.set(0.5, 0.5);
+  sprite.renderOrder = 10;
+  graphWebglTextScene.add(sprite);
+  record = { sprite, material, textureKey: "" };
+  graphWebglTextSpritesBySlug.set(slug, record);
+  return record;
+}
+
+function hideUnusedWebglGraphTextSprites(visibleSlugs) {
+  for (const [slug, record] of graphWebglTextSpritesBySlug.entries()) {
+    if (!visibleSlugs.has(slug)) {
+      record.sprite.visible = false;
+    }
+  }
+}
+
+function getOverviewCardBoxes(project, mode) {
+  const title = getWebglGraphSdfTextLayout(project, mode, OVERVIEW_TITLE);
+  const card = getWebglGraphSdfTextLayout(project, mode, OVERVIEW_CARD);
+  return [
+    { minX: 0, minY: 0, maxX: title.width, maxY: title.height },
+    {
+      minX: PROJECT_DETAILS_LEFT + PROJECT_TEXT_BOX_PAD_X,
+      minY: PROJECT_TEXT_BOX_HEIGHT + PROJECT_DETAILS_TOP_GAP,
+      maxX: card.width,
+      maxY: card.height
+    }
+  ];
+}
+
+function collectWebglGraphTextItems({ worldSpace = false, mediaItems = [] } = {}) {
+  if (!worldSpace) {
+    if (!graphWebglTextRenderer || !graphWebglTextScene || !graphWebglTextCamera) {
+      graphWebglTextHitBoxes = [];
+      return [];
+    }
+    resizeWebglGraphTextLayer();
+  } else {
+    graphWebglTextWidth = Math.max(1, Math.round(state.stageWidth || stage?.clientWidth || window.innerWidth || 1));
+    graphWebglTextHeight = Math.max(1, Math.round(state.stageHeight || stage?.clientHeight || window.innerHeight || 1));
+  }
+  graphWebglTextHitBoxes = [];
+
+  const visibleSlugs = new Set();
+  const textTransitionSuppressed = graphFilterSwitchInProgress || graphDeepSwitchInProgress;
+  const detailsVisibility =
+    !textTransitionSuppressed && Number.isFinite(state.lastDetailsVisibility) ? state.lastDetailsVisibility : 0;
+  const overviewTitleVisibility =
+    !textTransitionSuppressed && Number.isFinite(state.lastOverviewTitleVisibility)
+      ? clamp(state.lastOverviewTitleVisibility, 0, 1)
+      : textTransitionSuppressed
+        ? 0
+        : 1;
+  const deepProjectTitleVisibility =
+    state.deepProjectSlug && !textTransitionSuppressed ? getDeepProjectTitleVisibility(state.viewZoom) : 0;
+  const titleCollapseThreshold = state.deepProjectSlug ? 0.16 : 0.02;
+  const focusedLabelVisibility = state.deepProjectSlug ? deepProjectTitleVisibility : overviewTitleVisibility;
+  const isOverview = !state.deepProjectSlug;
+  const showCard = detailsVisibility > 0.55;
+  const drawItems = [];
+  const mediaScreenBoxes = !isOverview && !worldSpace ? getGraphMediaScreenBoxes(mediaItems) : [];
+  const acceptedTextBoxes = [];
+  const textItems = [];
+  const entries = worldSpace ? getViewportSceneEntries() : null;
+  for (const candidate of entries || visibleModels) {
+    const model = entries ? candidate.model : candidate;
+    const project = getDisplayProject(model);
+    if (!project?.title) {
+      continue;
+    }
+    if (isContentNodeProject(project)) {
+      continue;
+    }
+    if (state.deepProjectSlug && model.slug === state.deepProjectSlug) {
+      continue;
+    }
+    const worldBounds = getCanvasGraphTextBounds(model, project);
+    const min = graphWorldToScreen(worldBounds.minX, worldBounds.minY);
+    const max = graphWorldToScreen(worldBounds.maxX, worldBounds.maxY);
+    const left = Math.min(min.x, max.x);
+    const right = Math.max(min.x, max.x);
+    const top = Math.min(min.y, max.y);
+    const bottom = Math.max(min.y, max.y);
+    if (right < -140 || left > graphWebglTextWidth + 140 || bottom < -140 || top > graphWebglTextHeight + 140) {
+      continue;
+    }
+    drawItems.push({ model, project, left, right, top, bottom });
+  }
+  const focusedTextSlug =
+    !textTransitionSuppressed && focusedLabelVisibility > titleCollapseThreshold ? state.focusedSlug || "" : "";
+  drawItems.sort((a, b) => Number(b.model.slug === focusedTextSlug) - Number(a.model.slug === focusedTextSlug));
+  for (const item of drawItems) {
+    let mode = item.model.slug === focusedTextSlug ? "focused" : "normal";
+    const titleVisibility =
+      mode === "normal"
+        ? state.deepProjectSlug
+          ? deepProjectTitleVisibility
+          : overviewTitleVisibility
+        : 1;
+    if (mode === "normal" && titleVisibility <= titleCollapseThreshold) {
+      mode = "dot";
+    }
+    const isFocusedLabel = item.model.slug === focusedTextSlug;
+    const screenLeft = item.left;
+    const screenTop = item.top;
+    const getPresentation = (level) => {
+      const textureInfo = worldSpace
+        ? getWebglGraphSdfTextLayout(item.project, mode, level)
+        : getWebglGraphTextTexture(item.project, mode, level, titleVisibility);
+      const { width, height } = textureInfo;
+      return {
+        textureInfo,
+        box: { minX: screenLeft, maxX: screenLeft + width, minY: screenTop, maxY: screenTop + height }
+      };
+    };
+    const conflicts = (box, level) => !isOverview && !isFocusedLabel && !worldSpace && (
+      acceptedTextBoxes.some((accepted) => boxesOverlap(box, accepted, 6)) ||
+      (level > OVERVIEW_TITLE && mediaScreenBoxes.some((media) => media.slug !== item.model.slug && boxesOverlap(box, media, 4)))
+    );
+    let level = mode !== "dot" && showCard ? OVERVIEW_CARD : OVERVIEW_TITLE;
+    let presentation = getPresentation(level);
+    if (level === OVERVIEW_CARD && conflicts(presentation.box, level)) {
+      level = OVERVIEW_TITLE;
+      presentation = getPresentation(level);
+    }
+    if (conflicts(presentation.box, level)) {
+      mode = "dot";
+      presentation = getPresentation(OVERVIEW_TITLE);
+      if (conflicts(presentation.box, OVERVIEW_TITLE)) continue;
+    }
+    const { textureInfo, box } = presentation;
+    const moreButtonRect = textureInfo.moreButtonRect;
+    if (!worldSpace) {
+      const record = getOrCreateWebglGraphTextSprite(item.model.slug);
+      if (record.textureKey !== textureInfo.key) {
+        record.material.map = textureInfo.texture;
+        record.material.needsUpdate = true;
+        record.textureKey = textureInfo.key;
+      }
+      record.sprite.position.set(screenLeft + textureInfo.width * 0.5, graphWebglTextHeight - screenTop - textureInfo.height * 0.5, 0);
+      record.sprite.scale.set(textureInfo.width, textureInfo.height, 1);
+      record.sprite.visible = true;
+      record.material.opacity = 1;
+      record.sprite.renderOrder = mode === "focused" ? 20 : 10;
+    }
+    visibleSlugs.add(item.model.slug);
+
+    if (!isOverview && !worldSpace) acceptedTextBoxes.push(box);
+    if (worldSpace) {
+      const baseOpacity = mode === "focused" ? 1 : mode === "normal" ? 0.94 * titleVisibility : 0.94;
+      const renderOrder = mode === "focused" ? 90 : 80;
+      pushWebglGraphSdfDrawItems(textItems, {
+        drawItems: textureInfo.drawItems,
+        keyPrefix: `sdf:${item.model.slug}:${textureInfo.key}`,
+        slug: item.model.slug,
+        screenLeft,
+        screenTop,
+        opacity: baseOpacity,
+        renderOrder,
+        color: 0x000000,
+        z: mode === "focused" ? 4 : 3
+      });
+    }
+    graphWebglTextHitBoxes.push({
+      kind: "label",
+      slug: item.model.slug,
+      minX: screenLeft,
+      maxX: screenLeft + textureInfo.width,
+      minY: screenTop,
+      maxY: screenTop + Math.min(textureInfo.height, 30)
+    });
+    if (Array.isArray(textureInfo.linkRects)) {
+      for (const rect of textureInfo.linkRects) {
+        if (!rect?.href) {
+          continue;
+        }
+        graphWebglTextHitBoxes.push({
+          kind: "link",
+          slug: item.model.slug,
+          href: rect.href,
+          minX: screenLeft + rect.x,
+          maxX: screenLeft + rect.x + rect.width,
+          minY: screenTop + rect.y,
+          maxY: screenTop + rect.y + rect.height
+        });
+      }
+    }
+    if (moreButtonRect) {
+      graphWebglTextHitBoxes.push({
+        kind: "seeMore",
+        slug: item.model.slug,
+        minX: screenLeft + moreButtonRect.x,
+        maxX: screenLeft + moreButtonRect.x + moreButtonRect.width,
+        minY: screenTop + moreButtonRect.y,
+        maxY: screenTop + moreButtonRect.y + moreButtonRect.height
+      });
+    }
+  }
+
+  const showDeepNotes = worldSpace && usesDeepOverviewTitles();
+  if (!showDeepNotes || textTransitionSuppressed) syncCaseNoteAttachments();
+  if (showDeepNotes) {
+    if (!textTransitionSuppressed) addDeepOverviewNotes(textItems, detailsVisibility);
+  } else if (worldSpace && state.deepProjectSlug) {
+    const safeZoom = Math.max(0.0001, state.viewZoom);
+    const viewportPad = 120;
+    for (const mediaItem of Array.isArray(mediaItems) ? mediaItems : []) {
+      if (!mediaItem?.noteLabel && !mediaItem?.noteDescription) {
+        continue;
+      }
+      const center = graphWorldToScreen(Number(mediaItem.x) || 0, Number(mediaItem.y) || 0);
+      const halfW = Math.max(1, Number(mediaItem.width) || 1) * safeZoom * 0.5;
+      const halfH = Math.max(1, Number(mediaItem.height) || 1) * safeZoom * 0.5;
+      const rotation = Number(mediaItem.rotation) || 0;
+      const cos = Math.abs(Math.cos(rotation));
+      const sin = Math.abs(Math.sin(rotation));
+      const extentX = halfW * cos + halfH * sin;
+      const extentY = halfW * sin + halfH * cos;
+      if (
+        center.x + extentX < -viewportPad ||
+        center.x - extentX > graphWebglTextWidth + viewportPad ||
+        center.y + extentY < -viewportPad ||
+        center.y - extentY > graphWebglTextHeight + viewportPad
+      ) {
+        continue;
+      }
+      const screenLong = Math.max(extentX * 2, extentY * 2);
+      const deepMediaNoteVisibility = getDeepProjectTitleVisibility(state.viewZoom);
+      const shouldShowHead = deepMediaNoteVisibility > 0.18 && (mediaItem.focused || screenLong >= 96);
+      if (!shouldShowHead) {
+        continue;
+      }
+      const noteLeft = center.x - extentX;
+      let noteTop = center.y + extentY + CONTENT_MEDIA_NOTE_SDF_GAP;
+      const addNotePart = (kind, opacity) => {
+        const noteInfo = getWebglGraphMediaNoteSdfLayout(mediaItem, kind);
+        if (!noteInfo) {
+          return false;
+        }
+        const noteBox = {
+          slug: mediaItem.slug,
+          minX: noteLeft,
+          maxX: noteLeft + noteInfo.width,
+          minY: noteTop,
+          maxY: noteTop + noteInfo.height
+        };
+        acceptedTextBoxes.push(noteBox);
+        pushWebglGraphSdfDrawItems(textItems, {
+          drawItems: noteInfo.drawItems,
+          keyPrefix: `sdf:media-note:${kind}:${mediaItem.key}:${noteInfo.key}`,
+          slug: mediaItem.slug,
+          screenLeft: noteLeft,
+          screenTop: noteTop,
+          opacity,
+          renderOrder: mediaItem.focused ? 92 : 82,
+          color: 0x000000,
+          z: mediaItem.focused ? 5 : 3
+        });
+        noteTop += noteInfo.height + UI_TEXT_STACK_GAP;
+        return true;
+      };
+      const headAdded = addNotePart("head", Math.min(1, Math.max(0.74, deepMediaNoteVisibility)));
+      if (
+        headAdded &&
+        mediaItem.noteDescription &&
+        detailsVisibility > 0.45 &&
+        (mediaItem.focused || (state.deepProjectSlug && screenLong >= 210))
+      ) {
+        addNotePart("body", detailsVisibility);
+      }
+    }
+  }
+
+  if (!worldSpace) {
+    hideUnusedWebglGraphTextSprites(visibleSlugs);
+  }
+  return textItems;
+}
+
+function boxesOverlap(a, b, padding = 0) {
+  if (!a || !b) {
+    return false;
+  }
+  const pad = Math.max(0, Number(padding) || 0);
+  return a.minX - pad < b.maxX && a.maxX + pad > b.minX && a.minY - pad < b.maxY && a.maxY + pad > b.minY;
+}
+
+function getGraphMediaScreenBoxes(mediaItems = []) {
+  if (!Array.isArray(mediaItems) || !mediaItems.length) {
+    return [];
+  }
+  const boxes = [];
+  for (const item of mediaItems) {
+    if (!item) {
+      continue;
+    }
+    const center = graphWorldToScreen(Number(item.x) || 0, Number(item.y) || 0);
+    const halfW = Math.max(1, Number(item.width) || 1) * Math.max(0.0001, state.viewZoom) * 0.5;
+    const halfH = Math.max(1, Number(item.height) || 1) * Math.max(0.0001, state.viewZoom) * 0.5;
+    const rotation = Number(item.rotation) || 0;
+    const cos = Math.abs(Math.cos(rotation));
+    const sin = Math.abs(Math.sin(rotation));
+    const extentX = halfW * cos + halfH * sin;
+    const extentY = halfW * sin + halfH * cos;
+    boxes.push({
+      slug: item.slug,
+      minX: center.x - extentX,
+      maxX: center.x + extentX,
+      minY: center.y - extentY,
+      maxY: center.y + extentY
+    });
+  }
+  return boxes;
+}
+
+function renderWebglGraphTextLayer() {
+  collectWebglGraphTextItems({ worldSpace: false });
+  if (!graphWebglTextRenderer || !graphWebglTextScene || !graphWebglTextCamera) {
+    return;
+  }
+  graphWebglTextRenderer.render(graphWebglTextScene, graphWebglTextCamera);
+}
+
+function hitTestWebglGraphText(clientX, clientY) {
+  if (!USE_WEBGL_GRAPH_TEXT_LAYER || !graphWebglTextHitBoxes.length) {
+    return null;
+  }
+  const rect =
+    graphWebglTextRenderer?.domElement?.getBoundingClientRect?.() ||
+    stage?.getBoundingClientRect?.() ||
+    { left: 0, top: 0 };
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  for (let i = graphWebglTextHitBoxes.length - 1; i >= 0; i -= 1) {
+    const hit = graphWebglTextHitBoxes[i];
+    if (x >= hit.minX && x <= hit.maxX && y >= hit.minY && y <= hit.maxY) {
+      return hit;
+    }
+  }
+  return null;
+}
+
+function isInteractiveGraphTextHit(hit) {
+  return hit?.kind === "link" || hit?.kind === "seeMore" || hit?.kind === "mediaNote";
+}
+
+function clearGraphTextCursor() {
+  if (stage) {
+    stage.style.cursor = "";
+  }
+}
+
+function updateGraphTextCursor(clientX, clientY) {
+  if (!stage || state.headModalOpen) {
+    clearGraphTextCursor();
+    return;
+  }
+  const webglHit = hitTestWebglGraphText(clientX, clientY);
+  if (isInteractiveGraphTextHit(webglHit)) {
+    stage.style.cursor = "pointer";
+    return;
+  }
+  const canvasHit = hitTestCanvasGraphText(clientX, clientY);
+  stage.style.cursor = isInteractiveGraphTextHit(canvasHit) ? "pointer" : "";
+}
+
+function focusWebglGraphTextHit(hit) {
+  if (hit?.kind === "link" && hit.href) {
+    const href = String(hit.href || "").trim();
+    if (href) {
+      window.open(new URL(href, window.location.href).href, "_blank", "noopener,noreferrer");
+      return true;
+    }
+  }
+  if (!hit?.slug) {
+    return false;
+  }
+  const model = modelBySlug.get(hit.slug);
+  if (!model || !model.visible) {
+    return false;
+  }
+  if (hit.kind === "mediaNote") {
+    return focusProjectMediaBySlugAndIndex(hit.slug, hit.mediaIndex);
+  }
+  const project = getDisplayProject(model);
+  if (hit.kind === "seeMore" && project && openProjectDepthAction(project, hit.slug)) {
+    return true;
+  }
+  focusProject(hit.slug);
+  return true;
+}
+
 function buildNodes() {
   for (const model of modelBySlug.values()) {
     if (model.nodeType === "content") {
+      continue;
+    }
+    if ((USE_CANVAS_GRAPH_TEXT_LAYER || USE_WEBGL_GRAPH_TEXT_LAYER)) {
       continue;
     }
     mountProjectNodeBySlug(model.slug);
   }
 }
 
-function createProjectNode(project) {
+function appendProjectMediaTextNote(mediaWrap, project, isContentNode, index, mediaFar, mediaClose) {
+  if (!mediaWrap || !project) {
+    return false;
+  }
+  if (isContentNode) {
+    if (index === 0 && (project.title || project.detailsText)) {
+      mediaWrap.append(
+        createProjectMediaNote(
+          {
+            label: project.title,
+            description: project.detailsText
+          },
+          index,
+          mediaFar,
+          mediaClose
+        )
+      );
+      return true;
+    }
+    return false;
+  }
+
+  const contentItem = getProjectContentItemBySrc(project, mediaFar?.src);
+  if (contentItem && (contentItem.label || contentItem.description)) {
+    mediaWrap.append(createProjectMediaNote(contentItem, index, mediaFar, mediaClose));
+    return true;
+  }
+  return false;
+}
+
+function isCaseDiagram(block) {
+  return block?.kind === "language-diagram" || block?.kind === "music-staff" || block?.kind === "diagram";
+}
+
+function renderDiagram(body, block, id) {
+  function element(name, attributes) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    return node;
+  }
+
+  const graphic = element("svg", { viewBox: `0 0 ${block.width} ${block.height}`, role: "group" });
+  body.append(graphic);
+  const arrowId = `diagram-arrow-${id}`;
+  const arrow = element("marker", { id: arrowId, viewBox: "0 0 8 8", markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: "auto" });
+  arrow.append(element("path", { d: "M1 1 L7 4 L1 7", class: "case-graphic-line" }));
+  const defs = element("defs", {});
+  defs.append(arrow);
+  graphic.append(defs);
+
+  for (const entry of block.elements) {
+    const { kind, x, y, w, h, text, label, src, path, shade, fontSize = 13 } = entry;
+    if (text) {
+      const isCaption = kind === "caption";
+      if (isCaption) {
+        const r = fontSize * 0.3;
+        graphic.append(element("circle", { cx: x + r, cy: y - fontSize * 0.35, r }));
+      }
+      const caption = element("text", {
+        x: isCaption ? x + fontSize * 1.2 : x, y,
+        "text-anchor": kind === "start" || isCaption ? "start" : "middle",
+        "font-size": fontSize,
+        class: `case-graphic-label case-graphic-${kind}`
+      });
+      if (shade != null) caption.style.fill = `hsl(0 0% ${shade}%)`;
+      caption.textContent = text;
+      graphic.append(caption);
+    } else if (kind === "image") {
+      graphic.append(element("image", { x, y, width: w, height: h, href: src, "aria-label": label }));
+    } else {
+      const line = element("path", { d: path, "aria-hidden": "true" });
+      if (kind === "fill") line.setAttribute("fill", `hsl(0 0% ${shade}%)`);
+      else {
+        line.setAttribute("class", "case-graphic-line");
+        if (shade != null) line.style.stroke = `hsl(0 0% ${shade}%)`;
+      }
+      if (kind === "arrow") line.setAttribute("marker-end", `url(#${arrowId})`);
+      if (kind === "dotted") line.setAttribute("stroke-dasharray", "2 3");
+      graphic.append(line);
+    }
+  }
+}
+
+function renderCaseDiagram(body, block, id) {
+  body.classList.add("case-diagram");
+  if (block.kind === "diagram") {
+    body.style.setProperty("--media-overview-height-ratio", block.height / block.width);
+    renderDiagram(body, block, id);
+    return;
+  }
+  if (block.kind === "language-diagram") {
+    const rows = document.createElement("dl");
+    rows.className = "case-diagram-words";
+    rows.style.setProperty("--diagram-row-count", block.rows.length);
+    for (const { label, word } of block.rows) {
+      const row = document.createElement("div");
+      const term = document.createElement("dt");
+      const value = document.createElement("dd");
+      term.textContent = label;
+      value.textContent = word;
+      row.append(term, value);
+      rows.append(row);
+    }
+    const result = document.createElement("strong");
+    result.className = "case-diagram-result";
+    result.textContent = block.result;
+    body.append(rows, result);
+    return;
+  }
+
+  const staff = document.createElement("div");
+  staff.className = "case-diagram-staff";
+  for (let line = 0; line < 5; line++) {
+    const rule = document.createElement("span");
+    rule.className = "case-diagram-rule";
+    rule.setAttribute("aria-hidden", "true");
+    staff.append(rule);
+  }
+  for (const [index, { label, line }] of block.notes.entries()) {
+    const x = `${(index + 0.5) / block.notes.length * 100}%`;
+    const note = document.createElement("span");
+    note.className = "case-diagram-note";
+    note.style.setProperty("--note-position", x);
+    note.style.top = `${(5 - line) * 25}%`;
+    note.setAttribute("aria-hidden", "true");
+    const syllable = document.createElement("span");
+    syllable.className = "case-diagram-syllable";
+    syllable.style.setProperty("--note-position", x);
+    syllable.textContent = label;
+    staff.append(note, syllable);
+  }
+  body.append(staff);
+}
+
+function createGraphContentBlock(project, media, mediaClose, index) {
+  const { block } = media;
+  const frame = document.createElement("div");
+  frame.className = "project-media-frame";
+  if (isCaseDiagram(block)) frame.classList.add("is-overview-medium");
+  applyProjectMediaFrameLayout(frame, media, mediaClose);
+
+  const hasReferences = block.kind === "title" && block.logos?.length;
+  const isWordmark = block.kind === "wordmark";
+  const body = document.createElement(isContentHeading(block) || (block.kind === "title" && !hasReferences) ? "h2" : "div");
+  body.className = "project-media is-content-block";
+  body.dataset.blockKind = block.kind;
+  body.dataset.mediaIndex = String(index);
+  if (isContentHeading(block)) {
+    frame.classList.add("is-heading");
+    body.style.setProperty("--overview-heading-min-width", `${isWordmark ? OVERVIEW_WORDMARK_MIN_WIDTH : OVERVIEW_HEADING_MIN_WIDTH}px`);
+    body.style.setProperty("--overview-heading-min-height", `${isWordmark ? OVERVIEW_WORDMARK_MIN_HEIGHT : OVERVIEW_HEADING_MIN_HEIGHT}px`);
+    body.style.setProperty("--overview-heading-font-size", `${isWordmark ? OVERVIEW_WORDMARK_FONT_SIZE : CONTENT_MEDIA_NOTE_FONT_SIZE}px`);
+    body.style.setProperty("--desktop-overview-heading-scale", DESKTOP_OVERVIEW_HEADING_SCALE);
+    body.style.setProperty("--graph-label-atlas-font-weight", GRAPH_LABEL_ATLAS_FONT_WEIGHT);
+    body.textContent = block.text;
+  } else if (isCaseDiagram(block)) {
+    renderCaseDiagram(body, block, `${project.slug}-${index}`);
+  } else if (hasReferences) {
+    const { w, h } = getContentBlockDimensions(block);
+    frame.classList.add("has-references");
+    body.classList.add("has-references");
+    body.style.setProperty("--overview-references-min-width", `${OVERVIEW_REFERENCES_MIN_WIDTH}px`);
+    body.style.setProperty("--desktop-overview-references-min-width", `${DESKTOP_OVERVIEW_REFERENCES_MIN_WIDTH}px`);
+    body.style.setProperty("--media-overview-height-ratio", h / w);
+    for (const logo of block.logos) {
+      const image = document.createElement("img");
+      image.className = "graph-title-reference";
+      image.src = logo.src;
+      image.alt = logo.label;
+      image.draggable = false;
+      body.append(image);
+    }
+  } else if (block.kind === "title") {
+    frame.classList.add("is-text-only-title");
+    const dot = document.createElement("span");
+    dot.className = "project-dot";
+    dot.setAttribute("aria-hidden", "true");
+    body.append(dot, project.title);
+  } else if (block.kind === "credit") {
+    const people = block.people?.length ? block.people : [""];
+    const dimensions = getContentBlockDimensions(block);
+    body.style.setProperty("--credit-people-count", people.length);
+    body.style.setProperty("--credit-gap-ratio", UI_SPACE_UNIT / dimensions.w);
+    for (const person of people) {
+      const src = block.photos?.find(({ label }) => label === person)?.src;
+      const photo = document.createElement(src ? "img" : "span");
+      photo.className = "project-credit-photo";
+      if (src) {
+        photo.src = src;
+        photo.alt = person;
+        photo.decoding = "async";
+        photo.draggable = false;
+      } else if (person) {
+        photo.setAttribute("aria-label", person);
+      }
+      body.append(photo);
+    }
+  }
+  frame.append(body);
+  return frame;
+}
+
+function createProjectNode(project, options = {}) {
+  const videoOverlayOnly = Boolean(options.videoOverlayOnly);
   const isContentNode = isContentNodeProject(project);
   const node = document.createElement("article");
   node.className = "project-node is-hidden";
+  node.classList.toggle("is-video-overlay-node", videoOverlayOnly);
   node.dataset.slug = project.slug;
   node.dataset.nodeType = isContentNode ? "content" : "project";
   node.dataset.types = project.types.join(",");
-  node.dataset.hasMedia = String(Array.isArray(project.media) && project.media.length > 0);
+  node.dataset.hasMedia = String(!DISABLE_SITE_MEDIA_CONTENT && Array.isArray(project.media) && project.media.length > 0);
+  node.dataset.hasGraphVideo = "false";
 
-  const textWrap = document.createElement("div");
-  textWrap.className = "project-text";
+  const textWrap = videoOverlayOnly ? null : document.createElement("div");
+  if (textWrap) {
+    textWrap.className = "project-text";
+  }
 
-  const anchor = document.createElement("button");
-  anchor.className = "project-anchor";
-  anchor.type = "button";
+  const graphRendersLabel = USE_CANVAS_GRAPH_TEXT_LAYER || USE_WEBGL_GRAPH_TEXT_LAYER;
+  const anchor = videoOverlayOnly || graphRendersLabel ? null : document.createElement("button");
+  if (anchor) {
+    anchor.className = "project-anchor";
+    anchor.type = "button";
 
-  const dot = document.createElement("span");
-  dot.className = "project-dot";
-  dot.setAttribute("aria-hidden", "true");
+    const dot = document.createElement("span");
+    dot.className = "project-dot";
+    dot.setAttribute("aria-hidden", "true");
 
-  const title = document.createElement("span");
-  title.className = "project-title";
-  title.textContent = project.title;
+    const title = document.createElement("span");
+    title.className = "project-title";
+    title.textContent = project.title;
 
-  anchor.append(dot, title);
+    anchor.append(dot, title);
+  }
 
-  const details = createProjectDetails(project, project.slug);
+  const details = videoOverlayOnly ? null : createProjectDetails(project, project.slug);
 
   const mediaWrap = document.createElement("div");
   mediaWrap.className = "project-media-wrap";
@@ -8163,15 +11242,41 @@ function createProjectNode(project) {
         continue;
       }
       const mediaClose = mediaCloseList[index] || mediaFar;
+      if (DISABLE_SITE_MEDIA_CONTENT) {
+        if (!videoOverlayOnly) {
+          appendProjectMediaTextNote(mediaWrap, project, isContentNode, index, mediaFar, mediaClose);
+        }
+        continue;
+      }
+      if (mediaFar.block) {
+        mediaWrap.append(createGraphContentBlock(project, mediaFar, mediaClose, index));
+        const note = getContentProjectNoteData(project, index);
+        if (note) mediaWrap.append(createProjectMediaNote(note, index, mediaFar, mediaClose));
+        continue;
+      }
       const isVideo = isVideoMediaSrc(mediaFar.src);
+      const isVectorLogo = isVectorLogoMedia(mediaFar);
+      const animated = usesAnimatedImage(project, mediaFar.src);
+      const renderOriginalImage = usesOriginalImage(project, mediaFar);
+      if (videoOverlayOnly && !isVideo && !renderOriginalImage) {
+        continue;
+      }
       const isMotion = isVideo || isGifMediaSrc(mediaFar.src);
+      const renderDesktopGraphVideo = shouldRenderDesktopGraphVideo(mediaFar.src);
+      if (renderDesktopGraphVideo) {
+        node.dataset.hasGraphVideo = "true";
+      }
+      if (USE_WEBGL_GRAPH_MEDIA && !renderDesktopGraphVideo && !renderOriginalImage) {
+        if (!videoOverlayOnly) {
+          appendProjectMediaTextNote(mediaWrap, project, isContentNode, index, mediaFar, mediaClose);
+        }
+        continue;
+      }
       const isSvg = isSvgMediaSrc(mediaFar.src);
-      const shouldRoundMedia = shouldRoundProjectMedia(mediaFar.src);
-      const graphProxy = USE_GRAPH_MEDIA_PROXIES ? getGraphMediaProxyBySrc(mediaFar.src) : null;
-      const videoPosterSrc = isVideo && USE_GRAPH_MEDIA_PROXIES ? getVideoPosterSrcByMediaSrc(mediaFar.src) : "";
-      const graphMediaSrc = USE_GRAPH_MEDIA_PROXIES ? getPreferredGraphProxySrc(graphProxy) || mediaFar.src : mediaFar.src;
-      const usesGraphProxy = Boolean(USE_GRAPH_MEDIA_PROXIES && graphProxy && graphMediaSrc && graphMediaSrc !== mediaFar.src);
-      const shouldUsePreview = USE_CONTENT_MEDIA_PREVIEWS && (isContentNode || isMobileMediaMode());
+      const videoPosterSrc = "";
+      const graphMediaSrc = mediaFar.src;
+      const shouldUsePreview =
+        USE_CONTENT_MEDIA_PREVIEWS && !renderDesktopGraphVideo && !renderOriginalImage && (isContentNode || isMobileMediaMode());
       const thumbSrc = getMediaThumbSrcByMediaSrc(mediaFar.src);
       const previewSrc = shouldUsePreview
         ? isMobileMediaMode()
@@ -8181,15 +11286,17 @@ function createProjectNode(project) {
       const mobileMediaSrc = getMobileMediaSrcByMediaSrc(mediaFar.src);
       const usesPreview = Boolean(previewSrc && previewSrc !== mediaFar.src);
       const motionPosterSrc = previewSrc || videoPosterSrc;
-      const renderVideoAsPoster = (USE_WEBGL_GRAPH_MEDIA && isMotion) || (isMotion && shouldDisableVideoPlayback() && Boolean(motionPosterSrc));
+      const renderVideoAsPoster = isMotion && shouldDisableVideoPlayback() && Boolean(motionPosterSrc);
       const lightweightMediaSrc = usesPreview ? previewSrc : graphMediaSrc;
       const mediaFrame = document.createElement("div");
       mediaFrame.className = "project-media-frame";
-      if (shouldRoundMedia) {
-        mediaFrame.classList.add("is-rounded");
-      }
+      mediaFrame.classList.toggle("is-vector-logo", isVectorLogo);
+      mediaFrame.classList.toggle("is-overview-medium", !isVectorLogo);
       const mediaElement = document.createElement(renderVideoAsPoster ? "img" : isVideo ? "video" : "img");
       mediaElement.className = "project-media";
+      mediaElement.classList.toggle("is-vector-logo", isVectorLogo);
+      mediaElement.classList.toggle("is-animated-image", animated);
+      mediaElement.classList.toggle("is-original-image", renderOriginalImage);
       if (isSvg) {
         mediaElement.classList.add("is-svg");
       }
@@ -8214,9 +11321,6 @@ function createProjectNode(project) {
         if (usesPreview) {
           mediaElement.poster = previewSrc;
         }
-        if (typeof graphProxy?.posterSrc === "string" && graphProxy.posterSrc.trim()) {
-          mediaElement.poster = graphProxy.posterSrc.trim();
-        }
         mediaElement.addEventListener("loadedmetadata", () => {
           handleProjectMediaElementLoad(project.slug, index, mediaElement);
           tryAutoplayProjectMediaVideo(mediaElement);
@@ -8231,37 +11335,24 @@ function createProjectNode(project) {
         mediaElement.decoding = "async";
         mediaElement.addEventListener("load", () => {
           handleProjectMediaElementLoad(project.slug, index, mediaElement);
-          queueBlackMatteProxyCleanup(mediaElement);
         });
       }
       mediaElement.draggable = false;
-      mediaFrame.style.setProperty("--mx-far", `${mediaFar.x}px`);
-      mediaFrame.style.setProperty("--my-far", `${mediaFar.y}px`);
-      mediaFrame.style.setProperty("--mx-close", `${mediaClose.x}px`);
-      mediaFrame.style.setProperty("--my-close", `${mediaClose.y}px`);
-      mediaFrame.style.setProperty("--mx", `${mediaFar.x}px`);
-      mediaFrame.style.setProperty("--my", `${mediaFar.y}px`);
-      mediaFrame.style.setProperty("--mw", `${mediaFar.w}px`);
-      mediaFrame.style.setProperty("--mh", `${mediaFar.h}px`);
-      mediaFrame.style.setProperty("--mr", mediaFar.r || "0deg");
+      applyProjectMediaFrameLayout(mediaFrame, mediaFar, mediaClose);
       mediaElement.dataset.mediaIndex = String(index);
       mediaElement.dataset.mediaSrc = mediaFar.src;
       mediaElement.dataset.projectSlug = project.slug;
-      mediaElement.dataset.proxySrc = !renderVideoAsPoster && usesGraphProxy ? graphMediaSrc : "";
-      mediaElement.dataset.proxyPosterSrc =
-        !renderVideoAsPoster && usesGraphProxy && typeof graphProxy?.posterSrc === "string" ? graphProxy.posterSrc : "";
-      mediaElement.dataset.proxyMatte = usesGraphProxy && typeof graphProxy?.matte === "string" ? graphProxy.matte : "";
-      mediaElement.dataset.proxyActive = !renderVideoAsPoster && isContentNode && usesGraphProxy ? "true" : "false";
       mediaElement.dataset.thumbSrc = thumbSrc && thumbSrc !== mediaFar.src ? thumbSrc : "";
       mediaElement.dataset.previewSrc = usesPreview ? previewSrc : "";
       mediaElement.dataset.previewActive = usesPreview ? "true" : "false";
       mediaElement.dataset.mobileSrc = mobileMediaSrc && mobileMediaSrc !== mediaFar.src ? mobileMediaSrc : "";
       mediaElement.dataset.mobileActive = "false";
       mediaElement.dataset.videoPosterOnly = "false";
-      if (USE_WEBGL_GRAPH_MEDIA) {
-        mediaElement.dataset.deferredSrc = "";
-        mediaElement.dataset.mediaHydrated = "true";
-      } else if (isContentNode) {
+      if (renderDesktopGraphVideo) {
+        mediaElement.dataset.deferredSrc = mediaFar.src;
+        mediaElement.dataset.mediaHydrated = "false";
+        mediaElement.preload = "none";
+      } else if (isContentNode && !renderOriginalImage) {
         mediaElement.dataset.deferredSrc = renderVideoAsPoster ? motionPosterSrc || mediaFar.src : lightweightMediaSrc;
         mediaElement.dataset.mediaHydrated = "false";
         if (isVideo && !renderVideoAsPoster) {
@@ -8277,11 +11368,14 @@ function createProjectNode(project) {
           }
         } else if (mediaElement.complete && mediaElement.naturalWidth > 0 && mediaElement.naturalHeight > 0) {
           handleProjectMediaElementLoad(project.slug, index, mediaElement);
-          queueBlackMatteProxyCleanup(mediaElement);
         }
       }
       mediaFrame.append(mediaElement);
       mediaWrap.append(mediaFrame);
+
+      if (videoOverlayOnly && !isVectorLogo) {
+        continue;
+      }
 
       if (isContentNode) {
         if (index === 0 && (project.title || project.detailsText)) {
@@ -8307,7 +11401,12 @@ function createProjectNode(project) {
   }
   setMediaWrapOrigin(mediaWrap, mediaFarList);
 
-  textWrap.append(anchor);
+  if (videoOverlayOnly) {
+    node.append(mediaWrap);
+    return node;
+  }
+
+  if (anchor) textWrap.append(anchor);
   if (details) {
     applyProjectDetailsLayout(details, project);
     textWrap.append(details);
@@ -8330,8 +11429,7 @@ function createProjectDetails(project, slug = project.slug) {
   const deepLinkMediaIndex = Number.isFinite(Number(project.deepLinkMediaIndex))
     ? Math.max(0, Math.round(Number(project.deepLinkMediaIndex)))
     : Number.NaN;
-  const hasContentItems =
-    getContentChildSlugs(slug).length > 0 || (Array.isArray(project.contentItems) && project.contentItems.length > 0);
+  const hasContentItems = canEnterProject(slug) || hasProjectInnerContent(project);
   const hasDeepLink = Boolean(deepLinkSourceSlug);
   const moreButtonLabel = hasContentItems || hasDeepLink ? "SEE MORE" : "";
 
@@ -8432,22 +11530,25 @@ function getProjectDetailsRows(project, { includeMoreLink = false } = {}) {
       .filter((row) => row && row.label && row.value)
     : (() => {
         const computedRows = [];
+        if (project.about) {
+          computedRows.push({ label: "ABOUT", value: project.about.toUpperCase() });
+        }
         const typeValue =
           Array.isArray(project.types) && project.types.length ? project.types.join(", ").toUpperCase() : "";
         if (typeValue) {
           computedRows.push({ label: "TYPE", value: typeValue });
         }
         if (project.client) {
-          computedRows.push({ label: "CLIENT", value: String(project.client).toUpperCase() });
+          const clientLabel = getCanvasTextParts(project.client).map(({ text, link, href }) =>
+            link ? `[${text.toUpperCase()}](${href})` : text.toUpperCase()
+          ).join("");
+          computedRows.push({ label: "CLIENT", value: clientLabel });
         }
         if (project.location) {
           computedRows.push({ label: "LOCATION", value: String(project.location).toUpperCase() });
         }
         if (project.year) {
           computedRows.push({ label: "DATE", value: String(project.year) });
-        }
-        if (project.madeWith) {
-          computedRows.push({ label: "MADE WITH", value: String(project.madeWith) });
         }
         return computedRows;
       })();
@@ -8458,7 +11559,7 @@ function getProjectDetailsRows(project, { includeMoreLink = false } = {}) {
     if (moreUrl) {
       rows.push({
         label: "MORE",
-        value: moreLabel || "LINK",
+        value: moreLabel.toUpperCase() || "LINK",
         href: moreUrl
       });
     }
@@ -8577,7 +11678,7 @@ function prepareProjectMedia(project, titleWidthOverride = null, layoutOverride 
   if (project.mediaLayout === "manual") {
     for (const [index, media] of items.entries()) {
       if (isContentNode) {
-        normalizeContentMediaSize(media, getContentProjectNoteData(project, index));
+        normalizeContentMediaSize(media);
       } else {
         normalizeMediaSize(media);
       }
@@ -8596,13 +11697,14 @@ function prepareProjectMedia(project, titleWidthOverride = null, layoutOverride 
 }
 
 function layoutPhysicalItemMedia(items, rootBox) {
+  const physicalMediaScale = getPhysicalItemMediaScale();
   const ordered = (Array.isArray(items) ? items : [])
     .map((media) => ({
       ...media,
       x: Number(media.x) || 0,
       y: Number(media.y) || 0,
-      w: Math.max(1, Math.round((Math.max(1, Number(media.w) || 180)) * PHYSICAL_ITEM_MEDIA_SCALE)),
-      h: Math.max(1, Math.round((Math.max(1, Number(media.h) || 180)) * PHYSICAL_ITEM_MEDIA_SCALE))
+      w: Math.max(1, Math.round((Math.max(1, Number(media.w) || 180)) * physicalMediaScale)),
+      h: Math.max(1, Math.round((Math.max(1, Number(media.h) || 180)) * physicalMediaScale))
     }))
     .sort((a, b) => (Number(b.w) || 0) * (Number(b.h) || 0) - (Number(a.w) || 0) * (Number(a.h) || 0));
 
@@ -8913,11 +12015,10 @@ function getProjectDetailsCollisionBox(project, titleWidthOverride = null, slugF
   const isContentNode = isContentNodeProject(project);
   const titleWidth =
     Number.isFinite(titleWidthOverride) && titleWidthOverride > 0 ? titleWidthOverride : getFallbackProjectTitleWidth(project);
-  const measured = getMeasuredProjectDetailsSize(slugForMeasure);
-  const estimated = estimateProjectDetailsSize(project, titleWidth);
+  const size = getMeasuredProjectDetailsSize(slugForMeasure) || estimateProjectDetailsSize(project, titleWidth);
   const detailsScale = isContentNode ? 1 : PROJECT_DETAILS_UI_SCALE;
-  const width = Math.max(1, (measured?.width ?? estimated.width) * detailsScale);
-  const height = Math.max(1, (measured?.height ?? estimated.height) * detailsScale);
+  const width = Math.max(1, size.width * detailsScale);
+  const height = Math.max(1, size.height * detailsScale);
   const left = isContentNode ? 0 : PROJECT_DETAILS_LEFT;
   const top = PROJECT_TEXT_BOX_HEIGHT + (isContentNode ? CONTENT_DETAILS_TOP_GAP : PROJECT_DETAILS_TOP_GAP);
   return {
@@ -8932,7 +12033,7 @@ function projectHasDetails(project) {
   const isContentNode = isContentNodeProject(project);
   const rows = getProjectDetailsRows(project, { includeMoreLink: true });
   const bodyText = typeof project.detailsText === "string" ? project.detailsText.trim() : "";
-  const hasContentItems = Array.isArray(project.contentItems) && project.contentItems.length > 0;
+  const hasContentItems = project.hasCaseText || hasProjectInnerContent(project);
   return rows.length > 0 || Boolean(bodyText) || (!isContentNode && hasContentItems);
 }
 
@@ -8960,7 +12061,7 @@ function estimateProjectDetailsSize(project, titleWidth) {
   const isContentNode = isContentNodeProject(project);
   const rows = getProjectDetailsRows(project, { includeMoreLink: true });
   const bodyText = typeof project.detailsText === "string" ? project.detailsText.trim() : "";
-  const hasContentItems = Array.isArray(project.contentItems) && project.contentItems.length > 0;
+  const hasContentItems = project.hasCaseText || hasProjectInnerContent(project);
   const hasMoreButton = !isContentNode && hasContentItems;
 
   const rowChars = rows.length
@@ -8980,9 +12081,9 @@ function estimateProjectDetailsSize(project, titleWidth) {
   if (hasMoreButton) {
     widthChars = Math.max(widthChars, 14);
   }
-  const maxDetailsWidth = isContentNode ? 320 : PROJECT_DETAILS_MAX_WIDTH;
+  const maxDetailsWidth = isContentNode ? 320 : getGraphProjectDetailsMaxWidth(project);
   const width = clamp(widthChars * TITLE_CHAR_WIDTH + 20, isContentNode ? 140 : 120, maxDetailsWidth);
-  const charsPerLine = Math.max(10, Math.floor((width - 20) / Math.max(1, TITLE_CHAR_WIDTH)));
+  const charsPerLine = Math.max(10, Math.floor((width - PROJECT_DETAILS_LEFT - 2 * PROJECT_TEXT_BOX_PAD_X) / TITLE_CHAR_WIDTH));
 
   const metaLines = rows.reduce((sum, row) => {
     const label = String(row.label || "");
@@ -8993,9 +12094,9 @@ function estimateProjectDetailsSize(project, titleWidth) {
 
   let height = metaLines * 20;
   if (bodyText) {
-    const bodyCharsPerLine = Math.max(18, charsPerLine);
+    const bodyCharsPerLine = Math.max(18, Math.min(charsPerLine, Math.floor(PROJECT_DETAILS_MAX_WIDTH / TITLE_CHAR_WIDTH)));
     const bodyLines = bodyText
-      .split(/\n+/)
+      .split(/\r?\n/)
       .map((line) => Math.max(1, Math.ceil(line.trim().length / bodyCharsPerLine)))
       .reduce((sum, lines) => sum + lines, 0);
     height += UI_TEXT_STACK_GAP + bodyLines * 20;
@@ -9008,138 +12109,6 @@ function estimateProjectDetailsSize(project, titleWidth) {
     width,
     height: Math.max(20, height)
   };
-}
-
-function createCollisionDebugTextLayer(farBox, closeBox, safePad) {
-  const layer = document.createElement("div");
-  layer.className = "collision-debug-text-layer";
-  layer.append(
-    createCollisionDebugInterpolatedBox(
-      farBox.minX,
-      farBox.minY,
-      farBox.maxX - farBox.minX,
-      farBox.maxY - farBox.minY,
-      closeBox.minX,
-      closeBox.minY,
-      closeBox.maxX - closeBox.minX,
-      closeBox.maxY - closeBox.minY
-    )
-  );
-  if (safePad > 0) {
-    layer.append(
-      createCollisionDebugInterpolatedBox(
-        farBox.minX - safePad,
-        farBox.minY - safePad,
-        farBox.maxX - farBox.minX + safePad * 2,
-        farBox.maxY - farBox.minY + safePad * 2,
-        closeBox.minX - safePad,
-        closeBox.minY - safePad,
-        closeBox.maxX - closeBox.minX + safePad * 2,
-        closeBox.maxY - closeBox.minY + safePad * 2,
-        true
-      )
-    );
-  }
-  return layer;
-}
-
-function createCollisionDebugMediaLayer(mediaListFar, mediaListClose, safePad) {
-  const layer = document.createElement("div");
-  layer.className = "collision-debug-media-layer";
-  if (!Array.isArray(mediaListFar) || !mediaListFar.length) {
-    return layer;
-  }
-
-  for (const [index, mediaFar] of mediaListFar.entries()) {
-    const mediaClose = (Array.isArray(mediaListClose) ? mediaListClose[index] : null) || mediaFar;
-    const xFar = Number(mediaFar.x) || 0;
-    const yFar = Number(mediaFar.y) || 0;
-    const xClose = Number(mediaClose.x) || xFar;
-    const yClose = Number(mediaClose.y) || yFar;
-    const w = Math.max(1, Number(mediaFar.w) || 180);
-    const h = Math.max(1, Number(mediaFar.h) || 180);
-    layer.append(createCollisionDebugInterpolatedBox(xFar, yFar, w, h, xClose, yClose, w, h));
-    if (safePad > 0) {
-      layer.append(
-        createCollisionDebugInterpolatedBox(
-          xFar - safePad,
-          yFar - safePad,
-          w + safePad * 2,
-          h + safePad * 2,
-          xClose - safePad,
-          yClose - safePad,
-          w + safePad * 2,
-          h + safePad * 2,
-          true
-        )
-      );
-    }
-  }
-
-  return layer;
-}
-
-function createCollisionDebugInterpolatedBox(xFar, yFar, wFar, hFar, xClose, yClose, wClose, hClose, isSafe = false) {
-  const box = document.createElement("div");
-  box.className = isSafe ? "collision-debug-box is-safe is-interpolated" : "collision-debug-box is-interpolated";
-  box.style.setProperty("--dbg-x-far", `${Math.round(xFar)}px`);
-  box.style.setProperty("--dbg-y-far", `${Math.round(yFar)}px`);
-  box.style.setProperty("--dbg-w-far", `${Math.max(1, Math.round(wFar))}px`);
-  box.style.setProperty("--dbg-h-far", `${Math.max(1, Math.round(hFar))}px`);
-  box.style.setProperty("--dbg-x-close", `${Math.round(xClose)}px`);
-  box.style.setProperty("--dbg-y-close", `${Math.round(yClose)}px`);
-  box.style.setProperty("--dbg-w-close", `${Math.max(1, Math.round(wClose))}px`);
-  box.style.setProperty("--dbg-h-close", `${Math.max(1, Math.round(hClose))}px`);
-  return box;
-}
-
-function createCollisionDebugBox(x, y, w, h, isSafe = false) {
-  const box = document.createElement("div");
-  box.className = isSafe ? "collision-debug-box is-safe" : "collision-debug-box";
-  box.style.left = `${Math.round(x)}px`;
-  box.style.top = `${Math.round(y)}px`;
-  box.style.width = `${Math.round(w)}px`;
-  box.style.height = `${Math.round(h)}px`;
-  return box;
-}
-
-function syncNodeCollisionDebug(node) {
-  const slug = node?.dataset?.slug;
-  if (!slug) {
-    return;
-  }
-  const model = modelBySlug.get(slug);
-  if (!model?.project) {
-    return;
-  }
-  const project = getDisplayProject(model);
-
-  const textWrap = node.querySelector(".project-text");
-  const mediaWrap = node.querySelector(".project-media-wrap");
-  if (!textWrap || !mediaWrap) {
-    return;
-  }
-
-  const currentTextLayer = textWrap.querySelector(".collision-debug-text-layer");
-  const currentMediaLayer = mediaWrap.querySelector(".collision-debug-media-layer");
-  if (!state.collisionDebug) {
-    currentTextLayer?.remove();
-    currentMediaLayer?.remove();
-    return;
-  }
-
-  const mediaPads = getProjectMediaLayoutPads();
-  if (!currentTextLayer) {
-    const titleWidth = getMeasuredProjectTitleWidth(slug, project);
-    const textBoxes = getProjectTextCollisionBoxes(project, titleWidth, slug);
-    const textLayer = createCollisionDebugTextLayer(textBoxes.far, textBoxes.close, mediaPads.textSafePad);
-    textWrap.insertBefore(textLayer, textWrap.firstChild);
-  }
-  if (!currentMediaLayer) {
-    const mediaListFar = mediaLayoutBySlug.get(slug) || project.media || [];
-    const mediaListClose = mediaLayoutCloseBySlug.get(slug) || mediaListFar;
-    mediaWrap.append(createCollisionDebugMediaLayer(mediaListFar, mediaListClose, mediaPads.mediaSafePad));
-  }
 }
 
 function getProjectMediaRootBox(project, titleWidthOverride = null) {
@@ -9275,16 +12244,34 @@ function resolveMediaScaleByBounds(
   return clamp(preferred, 0.0001, maxScale);
 }
 
+function getExplicitMediaScale(sizeValue) {
+  const numeric = Number.parseFloat(sizeValue);
+  return Number.isFinite(numeric) && numeric > 0 ? clamp(numeric, 0.2, 3) : null;
+}
+
+function getMobileVectorLogoOverviewWidth(media) {
+  const explicitScale = getExplicitMediaScale(media.size);
+  const ratio = explicitScale === null ? 1 : Math.min(1, explicitScale / MOBILE_VECTOR_LOGO_MIN_CONTENT_SCALE);
+  return MOBILE_VECTOR_LOGO_OVERVIEW_MIN_WIDTH * ratio;
+}
+
+function getOverviewMediaWidth(media, mobile) {
+  if (!mobile) return 0;
+  return media.role === "logo" ? MOBILE_OVERVIEW_RASTER_LOGO_MIN_WIDTH : MOBILE_OVERVIEW_MEDIA_MIN_WIDTH;
+}
+
+function getOverviewVisualWidth(media, width, zoom, mobile) {
+  return Math.max(width, getOverviewMediaWidth(media, mobile) / zoom);
+}
+
 function getDeclaredMediaScale(sizeValue) {
   const raw = String(sizeValue || "").trim().toLowerCase();
   if (!raw) {
     return 1;
   }
 
-  const numeric = Number.parseFloat(raw);
-  if (Number.isFinite(numeric) && numeric > 0) {
-    return clamp(numeric, 0.2, 3);
-  }
+  const explicit = getExplicitMediaScale(raw);
+  if (explicit !== null) return explicit;
 
   const preset = new Map([
     ["xs", 0.55],
@@ -9325,15 +12312,34 @@ function getMediaDimensionsForLayout(width, height, role = "", src = "", size = 
   };
 }
 
-function getContentMediaDimensionsForLayout(width, height, role = "", src = "", size = "", noteData = null) {
+function getContentMediaDimensionsForLayout(width, height, role = "", src = "", size = "", block = null) {
   const safeWidth = Math.max(1, Number(width) || 180);
   const safeHeight = Math.max(1, Number(height) || 180);
   const aspect = safeWidth / safeHeight;
   const imageWidthScreen = getContentImageScreenWidthByViewportRules(aspect);
   const maxMediaScreenScale = getDeepModeMaxMediaScreenScale();
-  let scale = (imageWidthScreen / maxMediaScreenScale) / safeWidth;
-  scale *= CONTENT_MEDIA_GLOBAL_SCALE_BOOST;
-  scale *= getDeclaredMediaScale(size);
+  // Choose the artwork size once in world coordinates. Camera zoom and media
+  // scaling must then apply identically to photos, diagrams and animations.
+  let preferredWidth = imageWidthScreen * CONTENT_MEDIA_GLOBAL_SCALE_BOOST;
+  const declaredScale = getDeclaredMediaScale(size);
+  if (role === "diagram") {
+    const designWidth = clamp((block?.width || 470) * 1.15, 420, 540);
+    preferredWidth = Math.min(preferredWidth, Math.min(designWidth, 390 * aspect) * declaredScale);
+  } else if (role === "illustration") {
+    preferredWidth = Math.min(preferredWidth, 500);
+  } else if (isGifMediaSrc(src)) {
+    preferredWidth = Math.min(preferredWidth, 240 * aspect, safeWidth / 2);
+  }
+  let scale = preferredWidth / maxMediaScreenScale / safeWidth;
+  let minScale = 0;
+  if (isMobileDeepProjectLayoutMode()) {
+    if (isVectorLogoMedia({ role, src }) && getExplicitMediaScale(size) === null) {
+      minScale = MOBILE_VECTOR_LOGO_MIN_CONTENT_SCALE;
+    } else if (role === "logo" && src && !isSvgMediaSrc(src)) {
+      minScale = MOBILE_RASTER_LOGO_MIN_CONTENT_SCALE;
+    }
+  }
+  if (role !== "diagram") scale *= Math.max(declaredScale, minScale);
   return {
     w: Math.round(safeWidth * scale),
     h: Math.round(safeHeight * scale)
@@ -9349,13 +12355,29 @@ function normalizeMediaSize(media) {
   media.h = normalized.h;
 }
 
-function normalizeContentMediaSize(media, noteData = null) {
-  const known = getKnownMediaDimensionsBySrc(media.src);
+function getContentBlockDimensions(block) {
+  if (block.kind === "heading") return { w: 400, h: 124 };
+  if (block.kind === "wordmark") return { w: 260, h: 36 };
+  if (block.kind === "language-diagram") return { w: 400, h: 334 };
+  if (block.kind === "music-staff") return { w: 400, h: 224 };
+  if (block.kind === "diagram") return { w: block.width, h: block.height };
+  if (block.kind === "title") return { w: 400, h: block.logos?.length ? 196 : 8 };
+  if (block.kind === "credit" && block.people?.length) {
+    return { w: 180 * block.people.length + UI_SPACE_UNIT * (block.people.length - 1), h: 180 };
+  }
+  return { w: 180, h: 180 };
+}
+
+function normalizeContentMediaSize(media) {
+  const known = media.block ? getContentBlockDimensions(media.block) : getKnownMediaDimensionsBySrc(media.src);
   const width = Math.max(1, Number(known?.w) || 180);
   const height = Math.max(1, Number(known?.h) || 180);
-  const normalized = getContentMediaDimensionsForLayout(width, height, media.role, media.src, media.size, noteData);
-  media.w = normalized.w;
-  media.h = normalized.h;
+  const normalized = getContentMediaDimensionsForLayout(width, height, media.role, media.src, media.size, media.block);
+  const maxWidth = media.block?.kind === "title"
+    ? getWebglGraphMediaNoteSdfWidth() / getDeepModeMaxMediaScreenScale()
+    : normalized.w;
+  media.w = Math.round(Math.min(normalized.w, maxWidth));
+  media.h = Math.round(normalized.h * media.w / normalized.w);
 }
 
 function normalizeAutoMediaSize(media, baseHeight) {
@@ -10033,10 +13055,10 @@ function buildFilters() {
     btn.style.setProperty("--menu-ratio", `${index / maxIndex}`);
     btn.addEventListener("click", () => {
       if (state.activeType === type) {
-        applyFilter("all", true, false);
+        requestFilterChangeFromUi("all", true, false);
         return;
       }
-      applyFilter(type, true, false);
+      requestFilterChangeFromUi(type, true, false);
     });
     filtersEl.append(btn);
   }
@@ -10180,17 +13202,12 @@ function bindEvents() {
   document.addEventListener("gestureend", preventBrowserGestureZoom, { passive: false, capture: true });
   stage.addEventListener("pointerdown", onPointerDown);
   stage.addEventListener("pointermove", onPointerMove);
+  stage.addEventListener("pointerleave", clearGraphTextCursor);
   stage.addEventListener("pointerup", onPointerUp);
   stage.addEventListener("pointercancel", onPointerUp);
   filtersEl.addEventListener("click", onFiltersClick);
-  if (collisionToggleBtn) {
-    collisionToggleBtn.addEventListener("click", () => {
-      setCollisionDebug(!state.collisionDebug);
-    });
-  }
   if (deepProjectBackBtn) {
     deepProjectBackBtn.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
       event.stopPropagation();
     });
     deepProjectBackBtn.addEventListener("click", (event) => {
@@ -10216,12 +13233,13 @@ function bindEvents() {
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      lastAnimationFrame = 0;
       clearPromotedDeepMediaElement();
       demoteConnectedDeepMediaToLightweight();
       clearRuntimeImageObjectUrls();
-      clearCleanedBlackMatteProxyCache();
       runtimeMediaSizeByKey.clear();
       worldCssVarCache.clear();
+      releaseGraphResourcesForPageLifecycle("visibility-hidden");
       return;
     }
     wakeGraph(8);
@@ -10231,9 +13249,15 @@ function bindEvents() {
     clearPromotedDeepMediaElement();
     demoteConnectedDeepMediaToLightweight();
     clearRuntimeImageObjectUrls();
-    clearCleanedBlackMatteProxyCache();
     runtimeMediaSizeByKey.clear();
     worldCssVarCache.clear();
+    releaseGraphResourcesForPageLifecycle("pagehide");
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted === true) {
+      wakeGraph(8);
+      scheduleMainFrame();
+    }
   });
 
   const handleViewportResize = () => {
@@ -10253,6 +13277,7 @@ function bindEvents() {
     refreshMediaLayoutsFromDOM();
     refreshModelGeometriesFromDOM();
     clearDeepProjectLayoutCache();
+    clearPhysicalFilterLayoutCache();
     if (state.activeType === "physical") {
       applyPhysicalFilterAnchors(capturePhysicalFilterAnchors());
     }
@@ -10298,20 +13323,6 @@ function isExternalUrl(url) {
   return /^(https?:)?\/\//i.test(url) || url.startsWith("mailto:") || url.startsWith("tel:");
 }
 
-function setCollisionDebug(enabled) {
-  state.collisionDebug = Boolean(enabled);
-  stage.classList.toggle("show-collision-debug", state.collisionDebug);
-  for (const node of nodeBySlug.values()) {
-    syncNodeCollisionDebug(node);
-  }
-  if (!collisionToggleBtn) {
-    return;
-  }
-  collisionToggleBtn.textContent = `collision: ${state.collisionDebug ? "on" : "off"}`;
-  collisionToggleBtn.classList.toggle("is-on", state.collisionDebug);
-  collisionToggleBtn.setAttribute("aria-pressed", String(state.collisionDebug));
-}
-
 function onFiltersClick(event) {
   if (event.target.closest(".filter-btn")) {
     return;
@@ -10323,11 +13334,13 @@ function onFiltersClick(event) {
     return;
   }
 
-  applyFilter("all", true, false);
+  requestFilterChangeFromUi("all", true, false);
 }
 
-function applyFilter(type, refit, withHeat = true, preserveDeepMode = false) {
-  if (state.deepProjectSlug && !preserveDeepMode) {
+function applyFilterStatePhase(normalizedType, { preserveDeepMode = false, leavingDeepProject = null, withHeat = true } = {}) {
+  const shouldLeaveDeepProject =
+    typeof leavingDeepProject === "boolean" ? leavingDeepProject : Boolean(state.deepProjectSlug && !preserveDeepMode);
+  if (shouldLeaveDeepProject) {
     clearDeepRootAnchor(state.deepProjectSlug);
     state.deepProjectSlug = null;
     syncProjectGraphLocation(null);
@@ -10344,9 +13357,6 @@ function applyFilter(type, refit, withHeat = true, preserveDeepMode = false) {
     syncMountedContentSubtree();
   }
 
-  const filterTypes = Array.isArray(state.filterTypes) ? state.filterTypes : [];
-  const normalizedType = type === "all" || filterTypes.includes(type) ? type : "all";
-  const typeChanged = state.activeType !== normalizedType;
   const physicalAnchors = normalizedType === "physical" ? capturePhysicalFilterAnchors() : null;
   state.activeType = normalizedType;
   state.physicalOverviewTitlesHeldHidden = normalizedType === "physical" && !state.deepProjectSlug;
@@ -10364,14 +13374,18 @@ function applyFilter(type, refit, withHeat = true, preserveDeepMode = false) {
   for (const btn of filtersEl.querySelectorAll(".filter-btn")) {
     btn.classList.toggle("is-active", btn.dataset.type === normalizedType);
   }
+}
 
+function applyFilterVisibilityPhase(normalizedType, { typeChanged = false, refit = false } = {}) {
   refreshModelVisibility(normalizedType);
 
   if (typeChanged || refit) {
     clearFocusedProjectState();
     refreshFocusedClasses();
   }
+}
 
+function applyFilterFitPhase(normalizedType, { refit = false } = {}) {
   if (refit) {
     if (normalizedType === "all") {
       fitHomeView();
@@ -10386,6 +13400,24 @@ function applyFilter(type, refit, withHeat = true, preserveDeepMode = false) {
     normalizedType === "physical" && !state.deepProjectSlug ? 0 : getOverviewTitleVisibility(state.targetZoom || state.viewZoom);
   state.lastOverviewTitleVisibility = immediateOverviewTitleVisibility;
   world.style.setProperty("--overview-title-visibility", `${immediateOverviewTitleVisibility}`);
+}
+
+function applyFilter(type, refit, withHeat = true, preserveDeepMode = false) {
+  catalogNavigationRevision += 1;
+  const filterTypes = Array.isArray(state.filterTypes) ? state.filterTypes : [];
+  const normalizedType = type === "all" || filterTypes.includes(type) ? type : "all";
+  const leavingDeepProject = Boolean(state.deepProjectSlug && !preserveDeepMode);
+  if (leavingDeepProject) {
+    beginGraphSceneTransition("exit-deep-project");
+  }
+
+  const typeChanged = state.activeType !== normalizedType;
+  if (typeChanged && !leavingDeepProject) {
+    beginGraphSceneTransition(`filter:${state.activeType}->${normalizedType}`);
+  }
+  applyFilterStatePhase(normalizedType, { preserveDeepMode, leavingDeepProject, withHeat });
+  applyFilterVisibilityPhase(normalizedType, { typeChanged, refit });
+  applyFilterFitPhase(normalizedType, { refit });
 }
 
 function fitHomeView() {
@@ -10452,6 +13484,9 @@ function recenterFocusedProjectAtCurrentZoom(syncView = false) {
     const viewportWidth = state.stageWidth || stage.clientWidth || window.innerWidth || 0;
     const isMobileViewport = viewportWidth <= MOBILE_TITLE_BREAKPOINT;
     if (isMobileViewport) {
+      if (state.targetZoom > getActiveOverviewHome().zoom * HOME_LOCK_ZOOM_FACTOR) {
+        return false;
+      }
       const visible = getVisibleModels();
       if (!visible.length) {
         return false;
@@ -10461,7 +13496,7 @@ function recenterFocusedProjectAtCurrentZoom(syncView = false) {
       const fitted = fitModelsToViewport(visible, {
         startZoom: zoom,
         minZoom: MIN_ZOOM,
-        maxZoom: MAX_ZOOM
+        maxZoom: usesDeepOverviewTitles() ? LOD_CLOSE : MAX_ZOOM
       });
       state.filterHomeX = fitted.centerX;
       state.filterHomeY = fitted.centerY;
@@ -10469,9 +13504,9 @@ function recenterFocusedProjectAtCurrentZoom(syncView = false) {
       if (syncView) {
         state.viewX = fitted.centerX;
         state.viewY = fitted.centerY;
-        state.viewZoom = zoom;
+        state.viewZoom = state.filterHomeZoom;
       }
-      setTargetView(fitted.centerX, fitted.centerY, zoom, maxZoomLimit);
+      setTargetView(fitted.centerX, fitted.centerY, state.filterHomeZoom, maxZoomLimit);
       return true;
     }
   }
@@ -10529,25 +13564,27 @@ function getFocusedViewCenterAtZoom(zoom = state.viewZoom) {
     : -1;
 
   if (mediaIndex >= 0) {
+    const blockFocus = state.focusedMediaBlockZoom ? getDeepMediaBlockFocus(model, mediaIndex, safeZoom, { fit: false }) : null;
+    if (blockFocus) return blockFocus;
     const center = getMediaWorldCenterAtZoom(model, mediaIndex, safeZoom);
     if (center) {
-      const node = nodeBySlug.get(slug);
-      const mediaElement = node?.querySelector(`.project-media[data-media-index="${mediaIndex}"]`) || null;
-      const noteElement = mediaElement ? getMediaNoteElementForMedia(mediaElement) : null;
+      const noteElement = getMediaNoteElementForSlug(slug, mediaIndex);
       let offsetYPx = 0;
       if (noteElement) {
         const noteRect = noteElement.getBoundingClientRect();
         offsetYPx = noteRect.height > 0 ? (CONTENT_MEDIA_NOTE_GAP + noteRect.height) * 0.5 : 0;
       }
       return {
-        x: center.x,
+        x: getMediaFocusX(model, mediaIndex, safeZoom, center.x),
         y: center.y + offsetYPx / Math.max(0.0001, safeZoom)
       };
     }
   }
 
   const position = getModelPositionAtZoom(model, safeZoom);
-  const visualCenter = state.deepProjectSlug ? null : getRootProjectFocusCenterAtZoom(model, safeZoom);
+  const visualCenter = state.deepProjectSlug
+    ? null
+    : getRootProjectFocusCenterAtZoom(model, safeZoom);
   const focusPoint = state.deepProjectSlug ? getProjectFocusPoint(model, safeZoom) : null;
   return {
     x:
@@ -10746,7 +13783,7 @@ function onPointerDown(event) {
     return;
   }
   if (
-    target?.closest("a, button, input, textarea, select, label") &&
+    target?.closest("a, audio, button, input, textarea, select, label") &&
     !target.closest(".project-anchor") &&
     !insideProjectDetails
   ) {
@@ -10792,6 +13829,9 @@ function onPointerDown(event) {
 }
 
 function onPointerMove(event) {
+  if ((event.pointerType || "") !== "touch" && pointers.size === 0) {
+    updateGraphTextCursor(event.clientX, event.clientY);
+  }
   if (!pointers.has(event.pointerId)) {
     return;
   }
@@ -10825,6 +13865,7 @@ function onPointerMove(event) {
   const panSpeed = getPanSpeedMultiplier(drag.pointerType || event.pointerType || "");
   state.targetX -= (dx * panSpeed) / state.targetZoom;
   state.targetY -= (dy * panSpeed) / state.targetZoom;
+  limitMobileOverviewOverscroll();
   wakeGraph(2);
 
   const now = performance.now();
@@ -10893,6 +13934,16 @@ function handleTapAt(clientX, clientY, preferredTarget = null) {
     return;
   }
 
+  const webglGraphTextHit = hitTestWebglGraphText(clientX, clientY);
+  if (webglGraphTextHit && focusWebglGraphTextHit(webglGraphTextHit)) {
+    return;
+  }
+
+  const canvasGraphHit = hitTestCanvasGraphText(clientX, clientY);
+  if (canvasGraphHit && focusCanvasGraphTextHit(canvasGraphHit)) {
+    return;
+  }
+
   const preferred =
     preferredTarget instanceof Element && preferredTarget.isConnected && stage.contains(preferredTarget)
       ? preferredTarget
@@ -10941,10 +13992,15 @@ function handleTapAt(clientX, clientY, preferredTarget = null) {
     return;
   }
 
+  const webglMediaHit = hitTestGraphWebglMediaAt(clientX, clientY);
+  if (webglMediaHit && focusGraphWebglMediaHit(webglMediaHit)) {
+    return;
+  }
+
   if (hit.closest(".filters") || hit.closest(".brand")) {
     return;
   }
-  if (hit.closest(".collision-toggle") || hit.closest(".site-info")) {
+  if (hit.closest(".site-info")) {
     return;
   }
 
@@ -10971,7 +14027,7 @@ function tryStepZoomOutAt(clientX, clientY) {
   }
 
   // Two-stage empty-space zoom-out:
-  // 1) from close view -> medium view (details hidden),
+  // 1) from close view -> medium view (project info),
   // 2) from medium view -> home overview.
   if (state.targetZoom > midZoom + 0.02) {
     // First step uses one coupled trajectory:
@@ -11049,6 +14105,7 @@ function updatePinchGesture() {
   const panSpeed = getPinchPanSpeedMultiplier();
   state.targetX -= (centerDx * panSpeed) / state.targetZoom;
   state.targetY -= (centerDy * panSpeed) / state.targetZoom;
+  limitMobileOverviewOverscroll();
   wakeGraph(2);
   pinch.lastCenter = center;
 }
@@ -11085,6 +14142,22 @@ function getDistance(a, b) {
   return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
+function hitTestGraphWebglMediaAt(clientX, clientY) {
+  if (!USE_WEBGL_GRAPH_MEDIA || !graphWebglMediaRenderer || typeof graphWebglMediaRenderer.hitTest !== "function") {
+    return null;
+  }
+  return graphWebglMediaRenderer.hitTest(clientX, clientY, {
+    slopPx: isMobileMediaMode() ? 12 : 4
+  });
+}
+
+function focusGraphWebglMediaHit(hit) {
+  if (!hit || typeof hit.slug !== "string" || !hit.slug) {
+    return false;
+  }
+  return focusProjectMediaBySlugAndIndex(hit.slug, hit.mediaIndex);
+}
+
 function zoomAtClientPoint(clientX, clientY, nextZoom) {
   const overviewHome = getActiveOverviewHome();
   const rect = stage.getBoundingClientRect();
@@ -11098,6 +14171,7 @@ function zoomAtClientPoint(clientX, clientY, nextZoom) {
   const after = screenToWorld(clientX, clientY, rect, state.targetX, state.targetY, state.targetZoom);
   state.targetX += before.x - after.x;
   state.targetY += before.y - after.y;
+  if (!pinch) limitMobileOverviewOverscroll();
 
   if (state.targetZoom <= overviewHome.zoom * HOME_SNAP_ZOOM_FACTOR && state.focusedSlug) {
     clearFocusedProjectState();
@@ -11149,10 +14223,7 @@ function getCameraTargetDelta() {
 }
 
 function hasVisibleUnrenderedModel() {
-  for (const model of modelBySlug.values()) {
-    if (!model.visible) {
-      continue;
-    }
+  for (const model of visibleModels) {
     if (!nodeBySlug.has(model.slug)) {
       continue;
     }
@@ -11168,6 +14239,9 @@ function needsHomeStabilizationFrame() {
     return false;
   }
 
+  const edgePull = getMobileOverviewEdgePull();
+  if (edgePull && (Math.abs(edgePull.x) > GRAPH_CAMERA_SETTLE_EPS ||
+      Math.abs(edgePull.y) > GRAPH_CAMERA_SETTLE_EPS)) return true;
   const overviewHome = getActiveOverviewHome();
   const nearHome = state.targetZoom <= overviewHome.zoom * HOME_LOCK_ZOOM_FACTOR;
   if (!nearHome) {
@@ -11190,6 +14264,7 @@ function needsHomeStabilizationFrame() {
     return true;
   }
 
+  if (edgePull) return false;
   const dx = overviewHome.x - state.targetX;
   const dy = overviewHome.y - state.targetY;
   if (Math.abs(dx) <= GRAPH_CAMERA_SETTLE_EPS && Math.abs(dy) <= GRAPH_CAMERA_SETTLE_EPS) {
@@ -11205,17 +14280,15 @@ function needsHomeStabilizationFrame() {
   const pullDx = getCenterPullAxisExcess(dx, centerPullLeash.x);
   const pullDy = getCenterPullAxisExcess(dy, centerPullLeash.y);
 
-  if (isMobileViewport) {
-    const offsetPx = Math.hypot(pullDx, pullDy) * zoom;
-    const deadZonePx = MOBILE_HOME_PULL_DEADZONE_PX + (state.deepProjectSlug ? MOBILE_HOME_PULL_DEEP_BONUS_PX : 0);
-    return offsetPx > deadZonePx + 1;
-  }
-
   return Math.abs(pullDx) > GRAPH_CAMERA_SETTLE_EPS || Math.abs(pullDy) > GRAPH_CAMERA_SETTLE_EPS;
 }
 
 function shouldRunGraphFrame() {
   if (graphDirtyFrames > 0 || drag || pinch || state.stepPullActive || state.focusTrackActive) {
+    return true;
+  }
+
+  if (graphWebglMediaRenderer?.hasActiveVideo?.() || graphWebglMediaRenderer?.hasPendingDetailFrame?.()) {
     return true;
   }
 
@@ -11265,24 +14338,31 @@ function scheduleMainFrame() {
   mainRafId = requestAnimationFrame(tick);
 }
 
-function tick() {
+function tick(timestamp) {
   mainRafId = null;
   if (document.hidden) {
     return;
   }
-  if (shouldRunGraphFrame()) {
-    runGraphFrame();
+  const runHeadFrame = shouldRunHeadFrame();
+  const runGraph = shouldRunGraphFrame() || (headUsesGraphRenderer && runHeadFrame);
+  if (runGraph) {
+    const stepMs = isMobileMediaMode() ? GRAPH_CAMERA_MOBILE_STEP_MS : GRAPH_CAMERA_DESKTOP_STEP_MS;
+    const elapsedMs = lastAnimationFrame ? timestamp - lastAnimationFrame : stepMs;
+    runGraphFrame(clamp(elapsedMs / stepMs, 0, GRAPH_CAMERA_MAX_FRAME_STEP));
   }
   updateHeadWidgetFrame();
   if (shouldRunGraphFrame() || shouldRunHeadFrame()) {
+    lastAnimationFrame = timestamp;
     scheduleMainFrame();
+  } else {
+    lastAnimationFrame = 0;
   }
 }
 
-function runGraphFrame() {
+function runGraphFrame(frameStep) {
   const dirtyFrame = consumeGraphDirtyFrame();
   const zoomBeforeEasing = state.viewZoom;
-  stabilizeHomeLayout();
+  stabilizeHomeLayout(frameStep);
 
   if (!drag && !pinch && state.stepPullActive) {
     const startZoom = state.stepPullStartZoom;
@@ -11306,10 +14386,13 @@ function runGraphFrame() {
   }
 
   if (!drag && !pinch) {
-    state.targetX += inertia.x;
-    state.targetY += inertia.y;
-    inertia.x *= 0.9;
-    inertia.y *= 0.9;
+    const decay = 0.9 ** frameStep;
+    const distance = (1 - decay) / 0.1;
+    state.targetX += inertia.x * distance;
+    state.targetY += inertia.y * distance;
+    if (inertia.x || inertia.y) limitMobileOverviewOverscroll();
+    inertia.x *= decay;
+    inertia.y *= decay;
     if (Math.abs(inertia.x) < 0.0002) {
       inertia.x = 0;
     }
@@ -11338,8 +14421,8 @@ function runGraphFrame() {
   const motionT = clamp(Math.max(cameraDelta / 320, zoomDelta / 0.16), 0, 1);
   const panEasingBase = drag || pinch ? 0.095 : lerp(0.05, 0.068, motionT);
   const zoomEasingBase = drag || pinch ? 0.085 : lerp(0.043, 0.058, motionT);
-  const panEasing = panEasingBase;
-  const zoomEasing = zoomEasingBase;
+  const panEasing = 1 - (1 - panEasingBase) ** frameStep;
+  const zoomEasing = 1 - (1 - zoomEasingBase) ** frameStep;
   state.viewX += (state.targetX - state.viewX) * panEasing;
   state.viewY += (state.targetY - state.viewY) * panEasing;
   state.viewZoom += (state.targetZoom - state.viewZoom) * zoomEasing;
@@ -11418,12 +14501,14 @@ function runGraphFrame() {
   setWorldNumberProperty("--media-note-gap-local", mediaNoteGapLocal, { epsilon: 0.02, unit: "px" });
   const mediaNoteContentScale = 1 / mediaScreenScale;
   setWorldNumberProperty("--media-note-content-scale", mediaNoteContentScale);
+  if (usesDeepOverviewTitles()) setWorldNumberProperty("--deep-overview-detail-progress", getDeepOverviewDetailProgress());
   const mediaNoteWidthScale = mediaMaxScreenScale * CONTENT_MEDIA_NOTE_WIDTH_FACTOR;
   setWorldNumberProperty("--media-note-width-scale", mediaNoteWidthScale);
   setWorldNumberProperty("--media-max-screen-scale", mediaMaxScreenScale);
   let deepNoteHeadVisibility = detailsVisibility;
   let deepNoteBodyVisibility = detailsVisibility;
   if (state.deepProjectSlug) {
+    syncDeepInfoLinks();
     const overviewHomeZoom = clamp(getActiveOverviewHome().zoom || MIN_ZOOM, MIN_ZOOM, MAX_ZOOM);
     const midZoom = getOverviewStepMidZoom(overviewHomeZoom);
     const headFadeStart = lerp(overviewHomeZoom, midZoom, DEEP_NOTE_HEAD_REVEAL_START_T);
@@ -11437,10 +14522,12 @@ function runGraphFrame() {
   setWorldNumberProperty("--deep-note-body-visibility", deepNoteBodyVisibility);
   if (state.activeType === "physical" && !state.deepProjectSlug && state.physicalOverviewTitlesHeldHidden) {
     const homeZoom = clamp(state.filterHomeZoom || getActiveOverviewHome().zoom || MIN_ZOOM, MIN_ZOOM, MAX_ZOOM);
+    const revealStart = clamp(homeZoom * MOBILE_TITLE_REVEAL_START_FACTOR, MIN_ZOOM, MAX_ZOOM);
     const zoomSettled =
       Math.abs((state.viewZoom || 0) - homeZoom) < 0.003 &&
       Math.abs((state.targetZoom || 0) - homeZoom) < 0.003;
-    if (zoomSettled) {
+    const zoomRequestedTitles = Math.max(state.viewZoom || 0, state.targetZoom || 0) > revealStart + 0.006;
+    if (zoomSettled || zoomRequestedTitles) {
       state.physicalOverviewTitlesHeldHidden = false;
     }
   }
@@ -11467,30 +14554,91 @@ function runGraphFrame() {
     lastGraphLayoutZoom = state.viewZoom;
   }
 
-  updateGraphWebglMediaLayer(mediaScale, mediaLayoutT);
+  renderGraphTextLayer();
+  const mediaItems = updateGraphWebglMediaLayer(mediaScale, mediaLayoutT);
+  syncGraphDomOverlayVisibility();
   updateLODClass(state.viewZoom);
+  syncDesktopGraphVideoPlayback(mediaItems);
   refreshDetailsPointerInteractivity(detailsVisibility);
 }
 
 function updateGraphWebglMediaLayer(mediaScale, mediaLayoutT) {
   if (!graphWebglMediaRenderer) {
-    return;
+    return [];
   }
+  const width = state.stageWidth || stage.clientWidth || window.innerWidth || 1;
+  const height = state.stageHeight || stage.clientHeight || window.innerHeight || 1;
+  const items = collectGraphWebglMediaItems(mediaScale, mediaLayoutT);
+  const textItems = USE_WEBGL_GRAPH_TEXT_LAYER
+    ? collectWebglGraphTextItems({ worldSpace: true, mediaItems: items })
+    : [];
+  graphWebglTextItemsForRenderer = textItems;
   graphWebglMediaRenderer.update({
-    width: state.stageWidth || stage.clientWidth || window.innerWidth || 1,
-    height: state.stageHeight || stage.clientHeight || window.innerHeight || 1,
+    width,
+    height,
     viewX: state.viewX,
     viewY: state.viewY,
     viewZoom: state.viewZoom,
-    items: collectGraphWebglMediaItems(mediaScale, mediaLayoutT)
+    items,
+    textItems
   });
+  return items;
+}
+
+function getGraphDomOverlayPaddingPx() {
+  return isMobileMediaMode() ? GRAPH_DOM_OVERLAY_MOBILE_PADDING_PX : GRAPH_DOM_OVERLAY_DESKTOP_PADDING_PX;
+}
+
+function getCurrentViewWorldBounds(paddingPx = 0) {
+  const width = state.stageWidth || stage.clientWidth || window.innerWidth || 1;
+  const height = state.stageHeight || stage.clientHeight || window.innerHeight || 1;
+  const safeZoom = Math.max(0.0001, state.viewZoom || state.targetZoom || 1);
+  const padWorld = Math.max(0, Number(paddingPx) || 0) / safeZoom;
+  const halfW = width / (2 * safeZoom);
+  const halfH = height / (2 * safeZoom);
+  return {
+    minX: state.viewX - halfW - padWorld,
+    maxX: state.viewX + halfW + padWorld,
+    minY: state.viewY - halfH - padWorld,
+    maxY: state.viewY + halfH + padWorld
+  };
+}
+
+function modelIntersectsWorldBounds(model, bounds) {
+  if (!model || !bounds) {
+    return false;
+  }
+  const x = Number.isFinite(model.x) ? model.x : Number(model.ax) || 0;
+  const y = Number.isFinite(model.y) ? model.y : Number(model.ay) || 0;
+  const size = getModelHalfSize(model, state.viewZoom || state.targetZoom || MIN_ZOOM);
+  const halfW = Math.max(1, Number(size?.w) || Number(model.halfWClose) || Number(model.halfWFar) || 1);
+  const halfH = Math.max(1, Number(size?.h) || Number(model.halfHClose) || Number(model.halfHFar) || 1);
+  return x + halfW >= bounds.minX && x - halfW <= bounds.maxX && y + halfH >= bounds.minY && y - halfH <= bounds.maxY;
+}
+
+function syncGraphDomOverlayVisibility() {
+  if (!nodeBySlug.size) {
+    return;
+  }
+  const bounds = getCurrentViewWorldBounds(getGraphDomOverlayPaddingPx());
+  for (const [slug, node] of nodeBySlug.entries()) {
+    const model = modelBySlug.get(slug);
+    if (!USE_WEBGL_GRAPH_MEDIA) continue;
+    const keepVisible =
+      Boolean(model?.visible) &&
+      (slug === state.focusedSlug ||
+        slug === state.deepProjectSlug ||
+        (node.dataset.hasGraphVideo === "true" && state.viewZoom >= LOD_FAR) ||
+        modelIntersectsWorldBounds(model, bounds));
+    if (node.dataset.overlayVisible !== String(keepVisible)) {
+      node.dataset.overlayVisible = String(keepVisible);
+      node.classList.toggle("is-overlay-culled", !keepVisible);
+    }
+  }
 }
 
 function runGraphSimulation() {
-  for (const model of modelBySlug.values()) {
-    if (!model.visible) {
-      continue;
-    }
+  for (const model of visibleModels) {
     const target = getModelPositionAtZoom(model, state.viewZoom);
     model.x = target.x;
     model.y = target.y;
@@ -11500,10 +14648,7 @@ function runGraphSimulation() {
 }
 
 function renderNodePositions() {
-  for (const model of modelBySlug.values()) {
-    if (!model.visible) {
-      continue;
-    }
+  for (const model of visibleModels) {
     const node = nodeBySlug.get(model.slug);
     if (!node) {
       continue;
@@ -11545,6 +14690,7 @@ function clearBrowserSelection() {
 
 function settleInitialLayout() {
   const models = getBaseGraphModels();
+  if (previewKernel && models.length >= PACKED_SCENE_MIN_SIZE) return;
   if (!models.length) {
     return;
   }
@@ -11628,14 +14774,15 @@ function resetBaseGraphLayoutToSeeds(models) {
   }
 }
 
-function stabilizeHomeLayout() {
+function stabilizeHomeLayout(frameStep) {
   if (drag || pinch) {
     return;
   }
 
   const overviewHome = getActiveOverviewHome();
   const nearHome = state.targetZoom <= overviewHome.zoom * HOME_LOCK_ZOOM_FACTOR;
-  if (!nearHome) {
+  const edgePull = getMobileOverviewEdgePull();
+  if (!nearHome && !edgePull) {
     return;
   }
 
@@ -11656,36 +14803,87 @@ function stabilizeHomeLayout() {
   const dy = overviewHome.y - state.targetY;
   const zoom = Math.max(0.0001, state.targetZoom || state.viewZoom || overviewHome.zoom || MIN_ZOOM);
   const centerPullLeash =
-    state.deepProjectSlug || isMobileViewport || isPhysicalOverview ? getAdaptiveCenterPullLeash(zoom) : { x: 0, y: 0 };
-  const pullDx = getCenterPullAxisExcess(dx, centerPullLeash.x);
-  const pullDy = getCenterPullAxisExcess(dy, centerPullLeash.y);
-  let centerPullStrength = 0.055;
-  let centerPullScale = 1;
-
-  if (isMobileViewport) {
-    const offsetPx = Math.hypot(pullDx, pullDy) * zoom;
-    const deadZonePx = MOBILE_HOME_PULL_DEADZONE_PX + (state.deepProjectSlug ? MOBILE_HOME_PULL_DEEP_BONUS_PX : 0);
-    centerPullStrength = MOBILE_HOME_PULL_STRENGTH;
-    if (offsetPx <= deadZonePx) {
-      centerPullScale = 0;
-    } else {
-      centerPullScale = clamp((offsetPx - deadZonePx) / Math.max(deadZonePx, 1), 0, 1);
-    }
-  }
-
-  if (centerPullScale > 0 && (Math.abs(pullDx) > 0.0001 || Math.abs(pullDy) > 0.0001)) {
-    const pull = centerPullStrength * centerPullScale;
+    !edgePull && (state.deepProjectSlug || isMobileViewport || isPhysicalOverview)
+      ? getAdaptiveCenterPullLeash(zoom) : { x: 0, y: 0 };
+  const pullDx = edgePull?.x ?? getCenterPullAxisExcess(dx, centerPullLeash.x);
+  const pullDy = edgePull?.y ?? getCenterPullAxisExcess(dy, centerPullLeash.y);
+  if (Math.abs(pullDx) > 0.0001 || Math.abs(pullDy) > 0.0001) {
+    const pullStep = isMobileMediaMode()
+      ? frameStep * GRAPH_CAMERA_MOBILE_STEP_MS / GRAPH_CAMERA_DESKTOP_STEP_MS
+      : frameStep;
+    const pull = 1 - (1 - 0.055) ** pullStep;
     state.targetX += pullDx * pull;
     state.targetY += pullDy * pull;
   }
 
   if (state.targetZoom <= overviewHome.zoom * HOME_SNAP_ZOOM_FACTOR) {
-    state.targetZoom += (overviewHome.zoom - state.targetZoom) * 0.05;
+    state.targetZoom += (overviewHome.zoom - state.targetZoom) * (1 - 0.95 ** frameStep);
   }
 
   // Node positions are derived from anchors and zoom in runGraphSimulation().
   // Keeping this stabilizer camera-only avoids touching every visible DOM model
   // while the user is simply panning around the overview.
+}
+
+function getMobileOverviewEdgePull(slack = 0) {
+  const zoom = state.targetZoom;
+  if (!isMobileMediaMode() || state.deepProjectSlug || zoom > OVERVIEW_EDGE_PULL_MAX_ZOOM ||
+      !visibleModels.length || state.focusTrackActive || state.stepPullActive ||
+      graphFilterSwitchInProgress || graphDeepSwitchInProgress) return null;
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const anchors = [];
+  for (const model of visibleModels) {
+    const position = getModelPositionAtZoom(model, zoom);
+    const x = position.x - model.centerX;
+    const y = position.y - model.centerY;
+    anchors.push({ x, y });
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  const home = getActiveOverviewHome();
+  const focused = modelBySlug.get(state.focusedSlug);
+  const center = focused?.visible ? getRootProjectFocusCenterAtZoom(focused, zoom) : home;
+  const nearestCenter = (target, min, max, viewport, keep) => {
+    const midpoint = (min + max) / 2;
+    const inset = viewport / (4 * zoom);
+    const low = Math.min(midpoint, min + inset, keep) - slack / zoom;
+    const high = Math.max(midpoint, max - inset, keep) + slack / zoom;
+    return clamp(target, low, high);
+  };
+  const x = nearestCenter(state.targetX, minX, maxX, state.stageWidth, center.x);
+  const y = nearestCenter(state.targetY, minY, maxY, state.stageHeight, center.y);
+  const correction = { x: x - state.targetX, y: y - state.targetY };
+  // Allow a pan through the gaps between projects. At the edge and on release
+  // use actual project positions so an empty corner of the bounds isn't a resting point.
+  if (slack && !correction.x && !correction.y) return correction;
+  const halfW = Math.max(1, state.stageWidth / 2 - UI_SPACE_UNIT) / zoom;
+  const halfH = Math.max(1, state.stageHeight / 2 - UI_SPACE_UNIT) / zoom;
+  let nearest = Infinity;
+  let best = correction;
+  for (const anchor of anchors) {
+    const dx = clamp(x, anchor.x - halfW, anchor.x + halfW) - x;
+    const dy = clamp(y, anchor.y - halfH, anchor.y + halfH) - y;
+    const distance = dx * dx + dy * dy;
+    if (!distance) return correction;
+    if (distance < nearest) {
+      nearest = distance;
+      best = { x: correction.x + dx, y: correction.y + dy };
+    }
+  }
+  return best;
+}
+
+function limitMobileOverviewOverscroll() {
+  const correction = getMobileOverviewEdgePull(UI_SPACE_UNIT);
+  if (!correction) return;
+  state.targetX += correction.x;
+  state.targetY += correction.y;
 }
 
 function getLayoutAspectFactors() {
@@ -11796,28 +14994,62 @@ function getModelPositionAtZoom(model, zoom) {
 
 function fitModelsToViewport(models, { startZoom, minZoom = MIN_ZOOM, maxZoom = 0.94 } = {}) {
   const rect = stage.getBoundingClientRect();
-  const { left, right, top, bottom } = getViewportFitPadding(rect);
+  const { left, right, top: defaultTop, bottom: defaultBottom } = getViewportFitPadding(rect);
+  const includeCaptions = usesDeepOverviewTitles() && models.some((model) => model.nodeType === "content");
+  const bottom = includeCaptions && state.deepProjectSlug === "lumin-house" && !isMobileDeepProjectLayoutMode()
+    ? Math.max(defaultBottom, HEAD_CLOSED_TARGET_HEIGHT_DESKTOP_PX + HEAD_CLOSED_BOTTOM_MARGIN_DESKTOP_PX + UI_SPACE_HALF)
+    : defaultBottom;
+  const infoRect = includeCaptions && deepProjectInfoEl?.classList.contains("is-collapsed")
+    ? deepProjectInfoEl.getBoundingClientRect()
+    : null;
+  const top = infoRect?.height > 0 ? Math.max(defaultTop, infoRect.bottom - rect.top + UI_SPACE_HALF) : defaultTop;
+  // The opening zoom becomes the spread reference, so fit the unspread layout.
+  const measure = includeCaptions
+    ? (items, zoom) => getDeepOverviewSceneBounds(items, zoom, { useModelPosition: false })
+    : computeBounds;
   let zoom = clamp(startZoom || state.homeZoom || 0.66, minZoom, maxZoom);
-  let bounds = computeBounds(models, zoom);
+  let bounds = measure(models, zoom);
 
   for (let i = 0; i < 3; i += 1) {
-    const spanX = Math.max(1, bounds.maxX - bounds.minX + left + right);
-    const spanY = Math.max(1, bounds.maxY - bounds.minY + top + bottom);
-    const zoomX = rect.width / spanX;
-    const zoomY = rect.height / spanY;
+    const spanX = Math.max(1, bounds.maxX - bounds.minX);
+    const spanY = Math.max(1, bounds.maxY - bounds.minY);
+    const zoomX = includeCaptions
+      ? (rect.width - 2 * UI_SPACE_HALF) / spanX
+      : rect.width / Math.max(1, bounds.maxX - bounds.minX + left + right);
+    const zoomY = includeCaptions
+      ? Math.max(1, rect.height - top - bottom) / spanY
+      : rect.height / (spanY + top + bottom);
     zoom = clamp(Math.min(zoomX, zoomY), minZoom, maxZoom);
-    bounds = computeBounds(models, zoom);
+    bounds = measure(models, zoom);
   }
 
   const midX = (bounds.minX + bounds.maxX) / 2;
   const midY = (bounds.minY + bounds.maxY) / 2;
   const centerX = midX + (right - left) / Math.max(0.0001, 2 * zoom);
   let centerY = midY + (bottom - top) / Math.max(0.0001, 2 * zoom);
-  if (window.innerWidth > 1024) {
+  if (includeCaptions) {
+    // The minimum zoom can take up some of the bottom padding on a short viewport.
+    centerY = Math.min(centerY, bounds.minY + (rect.height / 2 - top) / zoom);
+  } else if (window.innerWidth > 1024) {
     centerY -= DESKTOP_VISUAL_CENTER_SHIFT_Y / Math.max(0.0001, zoom);
   }
 
   return { centerX, centerY, zoom };
+}
+
+function getDeepOverviewSceneBounds(models, zoom, { useModelPosition = true } = {}) {
+  let result = null;
+  for (const model of models) {
+    if (!graphMediaLayoutForModel(model).length) continue;
+    for (const box of getModelMediaWorldBoxesAtZoom(model, zoom, { useDeepScale: true, useModelPosition })) {
+      const { head, attachments } = getDeepOverviewNoteParts(model, box.mediaIndex, false);
+      const { headBounds, attachmentBoxes } = getDeepOverviewNoteBounds(box, head, null, zoom, 0, attachments);
+      let bounds = headBounds ? unionBox(box, headBounds) : box;
+      for (const placement of attachmentBoxes) bounds = unionBox(bounds, placement.bounds);
+      result = result ? unionBox(result, bounds) : bounds;
+    }
+  }
+  return result || computeBounds(models, zoom);
 }
 
 function getViewportFitPadding(rect) {
@@ -11829,12 +15061,8 @@ function getViewportFitPadding(rect) {
 
   if (isMobileMenu) {
     const uiGap = 16;
-    const toggleRect = collisionToggleBtn?.getBoundingClientRect();
     const topBarRect = document.querySelector(".top-bar")?.getBoundingClientRect();
 
-    if (toggleRect && toggleRect.height > 0 && toggleRect.width > 0) {
-      top = Math.max(top, toggleRect.bottom - rect.top + uiGap);
-    }
     if (topBarRect && topBarRect.height > 0 && topBarRect.width > 0) {
       bottom = Math.max(bottom, rect.bottom - topBarRect.top + uiGap);
     }
@@ -12142,6 +15370,18 @@ function getOverviewTitleVisibility(zoom) {
   return clamp((zoom - revealStart) / Math.max(0.0001, revealEnd - revealStart), 0, 1);
 }
 
+function getDeepProjectTitleVisibility(zoom) {
+  if (!state.deepProjectSlug) {
+    return 1;
+  }
+  const overviewHome = getActiveOverviewHome();
+  const homeZoom = clamp(overviewHome.zoom || MIN_ZOOM, MIN_ZOOM, MAX_ZOOM);
+  const midZoom = getOverviewStepMidZoom(homeZoom);
+  const revealStart = lerp(homeZoom, midZoom, 0.2);
+  const revealEnd = lerp(homeZoom, midZoom, 0.48);
+  return clamp((zoom - revealStart) / Math.max(0.0001, revealEnd - revealStart), 0, 1);
+}
+
 function rebuildBaseLayout() {
   const models = getBaseGraphModels();
   if (!models.length) {
@@ -12282,9 +15522,41 @@ function rebuildSpreadLayout() {
     spacingY: 1.024,
     passes: 8
   });
+
+  if (!state.deepProjectSlug) {
+    // Reserve room for full cards in the close layout.
+    const boundsBySlug = new Map(models.map((model) => {
+      const project = getDisplayProject(model);
+      const boxes = getOverviewCardBoxes(project, "focused");
+      const text = boxes.reduce(unionBox);
+      const bounds = shiftWorldBoundsBox(
+        convertTextBoxToMediaSpace(text, MAX_ZOOM),
+        model.bx - model.centerX - PROJECT_TEXT_BOX_PAD_X / MAX_ZOOM,
+        model.by - model.centerY - PROJECT_TEXT_BOX_PAD_Y / MAX_ZOOM
+      );
+      const media = getModelMediaWorldBoundsAtZoom(model, MAX_ZOOM);
+      return [model.slug, media ? unionBox(bounds, shiftWorldBoundsBox(media, model.bx - model.ax, model.by - model.ay)) : bounds];
+    }));
+    resolveWorldBoundsOverlaps(models, MAX_ZOOM, { xKey: "bx", yKey: "by", boundsBySlug, passes: 32 });
+  }
 }
 
 function rebuildLayoutsForViewport() {
+  viewportSceneIndex = null;
+  clearPhysicalFilterLayoutCache();
+  const models = getBaseGraphModels();
+  if (previewKernel && models.length >= PACKED_SCENE_MIN_SIZE) {
+    const positions = packScene(models.map((model) => getSceneModelLocalBounds(model)), getTargetBaseAspectRatio());
+    const spread = getSpreadScaleForZoom(MAX_ZOOM);
+    for (const [index, model] of models.entries()) {
+      const { x, y } = positions[index];
+      model.x = model.ax = x;
+      model.y = model.ay = y;
+      model.bx = x * spread;
+      model.by = y * spread;
+    }
+    return;
+  }
   rebuildBaseLayout();
   rebuildSpreadLayout();
 }
@@ -12314,49 +15586,56 @@ function resolveOverlapsRadial(
   const sizeResolver = typeof getHalfSize === "function" ? getHalfSize : getModelHalfSize;
   const halfSizeBySlug = new Map(models.map((model) => [model.slug, sizeResolver(model, zoom)]));
 
+  const boundsAt = (index) => {
+    const model = models[index];
+    const size = halfSizeBySlug.get(model.slug);
+    const w = Math.max(0.5, size.w * spacingX);
+    const h = Math.max(0.5, size.h * spacingY);
+    return { minX: model[xKey] - w, maxX: model[xKey] + w, minY: model[yKey] - h, maxY: model[yKey] + h };
+  };
+
   for (let pass = 0; pass < passes; pass += 1) {
     let moved = false;
-    for (let i = 0; i < models.length; i += 1) {
+    forEachNearbyPair(models.length, boundsAt, (i, j) => {
       const a = models[i];
-      for (let j = i + 1; j < models.length; j += 1) {
-        const b = models[j];
-        let dx = b[xKey] - a[xKey];
-        let dy = b[yKey] - a[yKey];
-        const aSize = halfSizeBySlug.get(a.slug) || sizeResolver(a, zoom);
-        const bSize = halfSizeBySlug.get(b.slug) || sizeResolver(b, zoom);
-        const reqX = Math.max(1, (aSize.w + bSize.w) * spacingX);
-        const reqY = Math.max(1, (aSize.h + bSize.h) * spacingY);
+      const b = models[j];
+      let dx = b[xKey] - a[xKey];
+      let dy = b[yKey] - a[yKey];
+      const aSize = halfSizeBySlug.get(a.slug) || sizeResolver(a, zoom);
+      const bSize = halfSizeBySlug.get(b.slug) || sizeResolver(b, zoom);
+      const reqX = Math.max(1, (aSize.w + bSize.w) * spacingX);
+      const reqY = Math.max(1, (aSize.h + bSize.h) * spacingY);
 
-        let nx = dx / reqX;
-        let ny = dy / reqY;
-        let normDist = Math.hypot(nx, ny);
-        if (normDist >= 1) {
-          continue;
-        }
-
-        if (Math.hypot(dx, dy) < 0.0001) {
-          const angle = pairAngleJitter(a.slug, b.slug, pass);
-          dx = Math.cos(angle);
-          dy = Math.sin(angle);
-          nx = dx / reqX;
-          ny = dy / reqY;
-          normDist = Math.hypot(nx, ny);
-        }
-
-        const dirLen = Math.hypot(dx, dy) || 1;
-        const ux = dx / dirLen;
-        const uy = dy / dirLen;
-        const overlap = 1 - normDist;
-        const directionalReq = Math.hypot(ux * reqX, uy * reqY);
-        const correction = Math.min(directionalReq * overlap * strength, maxPush);
-
-        a[xKey] -= ux * correction * 0.5;
-        a[yKey] -= uy * correction * 0.5;
-        b[xKey] += ux * correction * 0.5;
-        b[yKey] += uy * correction * 0.5;
-        moved = true;
+      let nx = dx / reqX;
+      let ny = dy / reqY;
+      let normDist = Math.hypot(nx, ny);
+      if (normDist >= 1) {
+        return false;
       }
-    }
+
+      if (Math.hypot(dx, dy) < 0.0001) {
+        const angle = pairAngleJitter(a.slug, b.slug, pass);
+        dx = Math.cos(angle);
+        dy = Math.sin(angle);
+        nx = dx / reqX;
+        ny = dy / reqY;
+        normDist = Math.hypot(nx, ny);
+      }
+
+      const dirLen = Math.hypot(dx, dy) || 1;
+      const ux = dx / dirLen;
+      const uy = dy / dirLen;
+      const overlap = 1 - normDist;
+      const directionalReq = Math.hypot(ux * reqX, uy * reqY);
+      const correction = Math.min(directionalReq * overlap * strength, maxPush);
+
+      a[xKey] -= ux * correction * 0.5;
+      a[yKey] -= uy * correction * 0.5;
+      b[xKey] += ux * correction * 0.5;
+      b[yKey] += uy * correction * 0.5;
+      moved = true;
+      return true;
+    });
 
     if (pullStrength > 0) {
       for (const model of models) {
@@ -12385,49 +15664,56 @@ function resolveOverlapsStrict(
   const sizeResolver = typeof getHalfSize === "function" ? getHalfSize : getModelHalfSize;
   const halfSizeBySlug = new Map(models.map((model) => [model.slug, sizeResolver(model, zoom)]));
 
+  const boundsAt = (index) => {
+    const model = models[index];
+    const size = halfSizeBySlug.get(model.slug);
+    const w = Math.max(0.5, size.w * spacingX);
+    const h = Math.max(0.5, size.h * spacingY);
+    return { minX: model[xKey] - w, maxX: model[xKey] + w, minY: model[yKey] - h, maxY: model[yKey] + h };
+  };
+
   for (let pass = 0; pass < passes; pass += 1) {
     let moved = false;
-    for (let i = 0; i < models.length; i += 1) {
+    forEachNearbyPair(models.length, boundsAt, (i, j) => {
       const a = models[i];
-      for (let j = i + 1; j < models.length; j += 1) {
-        const b = models[j];
-        let dx = b[xKey] - a[xKey];
-        let dy = b[yKey] - a[yKey];
-        const aSize = halfSizeBySlug.get(a.slug) || sizeResolver(a, zoom);
-        const bSize = halfSizeBySlug.get(b.slug) || sizeResolver(b, zoom);
-        const reqX = Math.max(1, (aSize.w + bSize.w) * spacingX);
-        const reqY = Math.max(1, (aSize.h + bSize.h) * spacingY);
+      const b = models[j];
+      let dx = b[xKey] - a[xKey];
+      let dy = b[yKey] - a[yKey];
+      const aSize = halfSizeBySlug.get(a.slug) || sizeResolver(a, zoom);
+      const bSize = halfSizeBySlug.get(b.slug) || sizeResolver(b, zoom);
+      const reqX = Math.max(1, (aSize.w + bSize.w) * spacingX);
+      const reqY = Math.max(1, (aSize.h + bSize.h) * spacingY);
 
-        let nx = dx / reqX;
-        let ny = dy / reqY;
-        let normDist = Math.hypot(nx, ny);
-        if (normDist >= 1) {
-          continue;
-        }
-
-        if (Math.hypot(dx, dy) < 0.0001) {
-          const angle = pairAngleJitter(a.slug, b.slug, pass + 77);
-          dx = Math.cos(angle);
-          dy = Math.sin(angle);
-          nx = dx / reqX;
-          ny = dy / reqY;
-          normDist = Math.hypot(nx, ny);
-        }
-
-        const dirLen = Math.hypot(dx, dy) || 1;
-        const ux = dx / dirLen;
-        const uy = dy / dirLen;
-        const overlap = 1 - normDist;
-        const directionalReq = Math.hypot(ux * reqX, uy * reqY);
-        const correction = directionalReq * overlap;
-
-        a[xKey] -= ux * correction * 0.5;
-        a[yKey] -= uy * correction * 0.5;
-        b[xKey] += ux * correction * 0.5;
-        b[yKey] += uy * correction * 0.5;
-        moved = true;
+      let nx = dx / reqX;
+      let ny = dy / reqY;
+      let normDist = Math.hypot(nx, ny);
+      if (normDist >= 1) {
+        return false;
       }
-    }
+
+      if (Math.hypot(dx, dy) < 0.0001) {
+        const angle = pairAngleJitter(a.slug, b.slug, pass + 77);
+        dx = Math.cos(angle);
+        dy = Math.sin(angle);
+        nx = dx / reqX;
+        ny = dy / reqY;
+        normDist = Math.hypot(nx, ny);
+      }
+
+      const dirLen = Math.hypot(dx, dy) || 1;
+      const ux = dx / dirLen;
+      const uy = dy / dirLen;
+      const overlap = 1 - normDist;
+      const directionalReq = Math.hypot(ux * reqX, uy * reqY);
+      const correction = directionalReq * overlap;
+
+      a[xKey] -= ux * correction * 0.5;
+      a[yKey] -= uy * correction * 0.5;
+      b[xKey] += ux * correction * 0.5;
+      b[yKey] += uy * correction * 0.5;
+      moved = true;
+      return true;
+    });
 
     if (!moved && pass > 3) {
       break;
@@ -12503,13 +15789,14 @@ function shiftWorldBoundsBox(box, dx = 0, dy = 0) {
 function resolveWorldBoundsOverlaps(
   models,
   zoom,
-  { useDeepScale = false, includeNotes = false, gap = 8, passes = 12, maxPush = 20 } = {}
+  { useDeepScale = false, includeNotes = false, gap = 8, passes = 12, maxPush = 20, boundsBySlug = new Map(),
+    xKey = "ax", yKey = "ay" } = {}
 ) {
   if (!Array.isArray(models) || models.length < 2) {
     return;
   }
 
-  const worldBoundsBySlug = new Map();
+  const worldBoundsBySlug = boundsBySlug;
   const getBounds = (model) => {
     let bounds = worldBoundsBySlug.get(model.slug);
     if (!bounds) {
@@ -12527,64 +15814,68 @@ function resolveWorldBoundsOverlaps(
     return bounds;
   };
 
+  const boundsAt = (index) => {
+    const box = getBounds(models[index]);
+    return { minX: box.minX - gap, maxX: box.maxX + gap, minY: box.minY - gap, maxY: box.maxY + gap };
+  };
+
   for (let pass = 0; pass < passes; pass += 1) {
     let moved = false;
-    for (let i = 0; i < models.length; i += 1) {
+    forEachNearbyPair(models.length, boundsAt, (i, j) => {
       const a = models[i];
-      for (let j = i + 1; j < models.length; j += 1) {
-        const b = models[j];
-        const aBoxRaw = getBounds(a);
-        const bBoxRaw = getBounds(b);
+      const b = models[j];
+      const aBoxRaw = getBounds(a);
+      const bBoxRaw = getBounds(b);
 
-        const aBox = {
-          minX: aBoxRaw.minX - gap,
-          maxX: aBoxRaw.maxX + gap,
-          minY: aBoxRaw.minY - gap,
-          maxY: aBoxRaw.maxY + gap
-        };
-        const bBox = {
-          minX: bBoxRaw.minX - gap,
-          maxX: bBoxRaw.maxX + gap,
-          minY: bBoxRaw.minY - gap,
-          maxY: bBoxRaw.maxY + gap
-        };
+      const aBox = {
+        minX: aBoxRaw.minX - gap,
+        maxX: aBoxRaw.maxX + gap,
+        minY: aBoxRaw.minY - gap,
+        maxY: aBoxRaw.maxY + gap
+      };
+      const bBox = {
+        minX: bBoxRaw.minX - gap,
+        maxX: bBoxRaw.maxX + gap,
+        minY: bBoxRaw.minY - gap,
+        maxY: bBoxRaw.maxY + gap
+      };
 
-        const overlapX = Math.min(aBox.maxX, bBox.maxX) - Math.max(aBox.minX, bBox.minX);
-        const overlapY = Math.min(aBox.maxY, bBox.maxY) - Math.max(aBox.minY, bBox.minY);
-        if (overlapX <= 0 || overlapY <= 0) {
-          continue;
-        }
-
-        let dx = (a.ax || 0) - (b.ax || 0);
-        let dy = (a.ay || 0) - (b.ay || 0);
-        if (Math.hypot(dx, dy) < 0.0001) {
-          const angle = pairAngleJitter(a.slug, b.slug, pass + 211);
-          dx = Math.cos(angle);
-          dy = Math.sin(angle);
-        }
-
-        if (overlapX <= overlapY) {
-          const sx = dx >= 0 ? 1 : -1;
-          const push = Math.min(maxPush, overlapX * 0.52);
-          const aDx = sx * push * 0.5;
-          const bDx = -sx * push * 0.5;
-          a.ax += aDx;
-          b.ax += bDx;
-          shiftWorldBoundsBox(aBoxRaw, aDx, 0);
-          shiftWorldBoundsBox(bBoxRaw, bDx, 0);
-        } else {
-          const sy = dy >= 0 ? 1 : -1;
-          const push = Math.min(maxPush, overlapY * 0.52);
-          const aDy = sy * push * 0.5;
-          const bDy = -sy * push * 0.5;
-          a.ay += aDy;
-          b.ay += bDy;
-          shiftWorldBoundsBox(aBoxRaw, 0, aDy);
-          shiftWorldBoundsBox(bBoxRaw, 0, bDy);
-        }
-        moved = true;
+      const overlapX = Math.min(aBox.maxX, bBox.maxX) - Math.max(aBox.minX, bBox.minX);
+      const overlapY = Math.min(aBox.maxY, bBox.maxY) - Math.max(aBox.minY, bBox.minY);
+      if (overlapX <= 0 || overlapY <= 0) {
+        return false;
       }
-    }
+
+      let dx = (a[xKey] || 0) - (b[xKey] || 0);
+      let dy = (a[yKey] || 0) - (b[yKey] || 0);
+      if (Math.hypot(dx, dy) < 0.0001) {
+        const angle = pairAngleJitter(a.slug, b.slug, pass + 211);
+        dx = Math.cos(angle);
+        dy = Math.sin(angle);
+      }
+
+      if (overlapX <= overlapY) {
+        const sx = dx >= 0 ? 1 : -1;
+        const push = Math.min(maxPush, overlapX * 0.52);
+        const aDx = sx * push * 0.5;
+        const bDx = -sx * push * 0.5;
+        a[xKey] += aDx;
+        b[xKey] += bDx;
+        shiftWorldBoundsBox(aBoxRaw, aDx, 0);
+        shiftWorldBoundsBox(bBoxRaw, bDx, 0);
+      } else {
+        const sy = dy >= 0 ? 1 : -1;
+        const push = Math.min(maxPush, overlapY * 0.52);
+        const aDy = sy * push * 0.5;
+        const bDy = -sy * push * 0.5;
+        a[yKey] += aDy;
+        b[yKey] += bDy;
+        shiftWorldBoundsBox(aBoxRaw, 0, aDy);
+        shiftWorldBoundsBox(bBoxRaw, 0, bDy);
+      }
+      moved = true;
+      return true;
+    });
 
     if (!moved && pass > 2) {
       break;
@@ -12602,15 +15893,7 @@ function getMediaNoteDataForModelMedia(project, model, media, mediaIndex) {
   }
 
   if (model.nodeType === "content") {
-    if (mediaIndex !== 0) {
-      return null;
-    }
-    const label = typeof project.title === "string" ? project.title.trim() : "";
-    const description = typeof project.detailsText === "string" ? project.detailsText.trim() : "";
-    if (!label && !description) {
-      return null;
-    }
-    return { label, description };
+    return getContentProjectNoteData(project, mediaIndex);
   }
 
   const item = getProjectContentItemBySrc(project, media.src);
@@ -12658,7 +15941,7 @@ function getEstimatedMediaNoteWorldHeight(noteData, noteWidthWorld, zoom) {
     const noteWidthScreen = Math.max(1, noteWidthWorld * safeZoom);
     const charsPerLine = Math.max(10, Math.floor(noteWidthScreen / TITLE_CHAR_WIDTH));
     const bodyLines = estimateWrappedLineCount(noteData.description, charsPerLine);
-    height += CONTENT_MEDIA_NOTE_GAP / safeZoom;
+    height += splitUiTextParagraphs(noteData.description).length * CONTENT_MEDIA_NOTE_GAP / safeZoom;
     height += Math.max(1, bodyLines) * lineHeightWorld;
   }
 
@@ -12705,6 +15988,9 @@ function getModelMediaWorldBoxesAtZoom(
     ? getDeepModeMediaScaleAtZoom(maxReferenceZoom)
     : getMediaScaleAtZoom(maxReferenceZoom);
   const mediaMaxScreenScale = maxReferenceScale * maxReferenceZoom;
+  const useOverviewMediaFloors = usesDeepOverviewTitles();
+  const mobileOverview = useOverviewMediaFloors && isMobileDeepProjectLayoutMode();
+  const headingScale = mobileOverview ? 1 : DESKTOP_OVERVIEW_HEADING_SCALE;
 
   for (const [mediaIndex, media] of mediaLayoutFar.entries()) {
     const mediaClose = mediaLayoutClose[mediaIndex] || media;
@@ -12717,13 +16003,35 @@ function getModelMediaWorldBoxesAtZoom(
     const scaledY = origin.y + (y - origin.y) * scale;
     const scaledW = w * scale;
     const scaledH = h * scale;
+    let minScreenW = 0;
+    let minScreenH = 0;
+    const isWordmark = media.block?.kind === "wordmark";
+    if (useOverviewMediaFloors && isContentHeading(media.block)) {
+      minScreenW = (isWordmark ? OVERVIEW_WORDMARK_MIN_WIDTH : OVERVIEW_HEADING_MIN_WIDTH) * headingScale;
+      minScreenH = (isWordmark ? OVERVIEW_WORDMARK_MIN_HEIGHT : OVERVIEW_HEADING_MIN_HEIGHT) * headingScale;
+    } else if (useOverviewMediaFloors && media.block?.kind === "title" && media.block.logos?.length) {
+      const dimensions = getContentBlockDimensions(media.block);
+      minScreenW = mobileOverview ? OVERVIEW_REFERENCES_MIN_WIDTH : DESKTOP_OVERVIEW_REFERENCES_MIN_WIDTH;
+      minScreenH = minScreenW * dimensions.h / dimensions.w;
+    } else if (mobileOverview && isVectorLogoMedia(media)) {
+      minScreenW = getMobileVectorLogoOverviewWidth(media);
+      minScreenH = minScreenW * h / w;
+    }
+    const overviewMedium = useOverviewMediaFloors && (media.src || isCaseDiagram(media.block)) && !isVectorLogoMedia(media);
+    const visualW = overviewMedium
+      ? getOverviewVisualWidth(media, scaledW, safeZoom, mobileOverview)
+      : Math.max(scaledW, minScreenW / safeZoom);
+    const visualH = overviewMedium ? visualW * h / w : Math.max(scaledH, minScreenH / safeZoom);
+    const top = baseY + scaledY + (scaledH - visualH) * 0.5;
     const mediaBox = {
       kind: "media",
       mediaIndex,
+      textOnlyTitle: isTextOnlyTitle(media.block),
+      isWordmark,
       minX: baseX + scaledX,
-      maxX: baseX + scaledX + scaledW,
-      minY: baseY + scaledY,
-      maxY: baseY + scaledY + scaledH
+      maxX: baseX + scaledX + visualW,
+      minY: top,
+      maxY: top + visualH
     };
     boxes.push(mediaBox);
 
