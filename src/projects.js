@@ -1,5 +1,5 @@
 import { projects as legacyProjects } from "./projects-legacy.js";
-import { projectsFromMemory } from "./projects-memory.js?v=20261217-case-zoom-2";
+import { projectsFromMemory } from "./projects-memory.js?v=20261217-calculator";
 
 const SOURCE_KEYS = [
   "slug",

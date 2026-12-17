@@ -161,6 +161,17 @@ export const projectsFromMemory = Object.freeze([
         }
       },
       {
+        "id": "tripleten-calculator",
+        "label": "The answer to life, the universe and everything",
+        "description": "",
+        "hideCaption": true,
+        "media": {
+          "src": "./memory/101010/tripleten-calculator.png",
+          "role": "diagram",
+          "size": "1.39"
+        }
+      },
+      {
         "id": "tripleten-forbes-jpg",
         "label": "TripleTen in Forbes",
         "description": "",

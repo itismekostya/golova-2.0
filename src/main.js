@@ -1,6 +1,6 @@
-import { mediaManifestByFile } from "./media-manifest.js?v=20261217-case-zoom-2";
+import { mediaManifestByFile } from "./media-manifest.js?v=20261217-calculator";
 import { mediaPreviewManifestBySrc } from "./media-preview-manifest.js";
-import { graphAtlasManifest as rawGraphAtlasManifest } from "./graph-atlas-manifest.js?v=20261217-case-zoom-2";
+import { graphAtlasManifest as rawGraphAtlasManifest } from "./graph-atlas-manifest.js?v=20261217-calculator";
 import { createGraphWebglMediaRenderer } from "./graph-webgl-renderer.js?v=20261217-case-zoom-2";
 import { forEachNearbyPair } from "./spatial-pairs.js";
 import { createFileGraph, fileIdFromSource } from "./file-graph.js?v=20261127-standard-cards";
@@ -16,11 +16,11 @@ const deepProjectBackBtn = document.getElementById("deepProjectBack");
 const deepProjectInfoEl = document.getElementById("deepProjectInfo");
 const previewKernel = new URLSearchParams(window.location.search).get("kernel") === "next";
 const catalog = previewKernel
-  ? await import("./kernel/catalog.js").then(({ loadPublishedCatalog }) => loadPublishedCatalog())
+  ? await import("./kernel/catalog.js?v=20261217-calculator").then(({ loadPublishedCatalog }) => loadPublishedCatalog())
   : null;
 const projects = catalog
   ? catalog.projects.map(({ overview, overviewContent }) => ({ ...overview, contentItems: overviewContent }))
-  : (await import("./projects.js?v=20261217-case-zoom-2")).projects;
+  : (await import("./projects.js?v=20261217-calculator")).projects;
 const fileGraph = createFileGraph(projects);
 const materializedCatalogCases = new Set();
 let catalogNavigationRevision = 0;
@@ -6939,15 +6939,11 @@ function relayoutDeepProjectContent(sourceSlug) {
   }
 
   if (usesDeepOverviewTitles()) {
-    if (sourceSlug === "lumin-house") {
-      // Give the diagrams space across the landscape canvas and stack the
-      // surrounding photographs more vertically on portrait screens.
-      const aspect = state.stageWidth / Math.max(1, state.stageHeight);
-      if (isMobileDeepLayout && aspect < 0.8) {
-        arrangePortraitOverview(childModels, rootAx, rootAy);
-      } else {
-        enforceLayoutAspect(childModels, "ax", "ay", clamp(aspect * 1.36, 1.65, 2.65), 2);
-      }
+    const aspect = state.stageWidth / Math.max(1, state.stageHeight);
+    if (isMobileDeepLayout && aspect < 0.8 && (sourceSlug === "lumin-house" || sourceSlug === "101010")) {
+      arrangePortraitOverview(childModels, rootAx, rootAy);
+    } else if (sourceSlug === "lumin-house") {
+      enforceLayoutAspect(childModels, "ax", "ay", clamp(aspect * 1.36, 1.65, 2.65), 2);
     }
     resolveWorldBoundsOverlaps(childModels, deepLayoutZoom, {
       boundsBySlug: getDeepOverviewLayoutBounds(childModels),

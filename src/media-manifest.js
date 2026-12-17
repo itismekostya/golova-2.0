@@ -7,6 +7,7 @@ export const mediaManifestByFile = Object.freeze({
   "101010/MainPage-1775582633.webp": Object.freeze({ w: 1200, h: 628 }),
   "101010/tripleten-article.jpg": Object.freeze({ w: 1800, h: 2598 }),
   "101010/tripleten-business-insider.jpg": Object.freeze({ w: 1800, h: 1159 }),
+  "101010/tripleten-calculator.png": Object.freeze({ w: 1500, h: 771 }),
   "101010/tripleten-forbes.jpg": Object.freeze({ w: 1800, h: 1041 }),
   "101010/tripleten-identity.webp": Object.freeze({ w: 1200, h: 628 }),
   "101010/tripleten-inc.jpg": Object.freeze({ w: 1800, h: 1349 }),

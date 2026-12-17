@@ -90,6 +90,7 @@ export function openCatalog(index, loadDocument) {
 
 export async function loadPublishedCatalog(fetcher = fetch) {
   const url = new URL("../../assets/catalog/index.json", import.meta.url);
+  url.search = new URL(import.meta.url).search;
   async function read(location) {
     const response = await fetcher(location);
     if (!response.ok) throw new Error("Catalog request failed: " + response.status + " " + location);
